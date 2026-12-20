@@ -1,0 +1,29 @@
+{
+  "name": "switchyard",
+  "version": "0.1.0",
+  "description": "See which model every coding agent is pointed at, and change any of them safely.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "switchyard": "src/cli.ts"
+  },
+  "scripts": {
+    "switchyard": "tsx src/cli.ts",
+    "test": "node --import tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "cli-table3": "^0.6.5",
+    "commander": "^15.1.0",
+    "picocolors": "^1.1.1",
+    "ps-list": "^9.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}
