@@ -13,6 +13,7 @@ import {
 import { isAgentRunning, listRunningProcessNames } from "./running.ts";
 import { installSignalCleanup, writeFileSafely } from "./safe-write.ts";
 import { createSnapshot, restoreFromNexus, restoreSnapshot } from "./snapshots.ts";
+import { collectStatus, renderStatus } from "./status.ts";
 
 function homeDir(): string {
   return process.env.HOME && process.env.HOME.length > 0 ? process.env.HOME : homedir();
@@ -25,6 +26,44 @@ program
   .description("See which model every coding agent is pointed at, and change any of them safely.")
   .version("0.1.0")
   .showHelpAfterError();
+
+program
+  .command("status")
+  .description("print one table: agent, provider, model, key source, running, Nexus routing")
+  .action(async () => {
+    await run(async () => {
+      const home = homeDir();
+      const agents = await loadAgents();
+      const rows = await collectStatus(home, agents);
+      console.log(renderStatus(rows));
+    });
+  });
+
+program
+  .command("watch")
+  .description("redraw the status table on an interval until interrupted")
+  .option("-i, --interval <ms>", "redraw interval in milliseconds", "2000")
+  .action(async (opts: { interval: string }) => {
+    await run(async () => {
+      const interval = Number.parseInt(opts.interval, 10);
+      if (!Number.isFinite(interval) || interval < 100) {
+        throw new SwitchyardError(`invalid --interval "${opts.interval}": expected milliseconds >= 100`);
+      }
+      const home = homeDir();
+      const agents = await loadAgents();
+
+      for (;;) {
+        const rows = await collectStatus(home, agents);
+        const text = renderStatus(rows) + `\n\nupdated ${new Date().toLocaleTimeString()} - Ctrl-C to quit`;
+        if (process.stdout.isTTY) {
+          process.stdout.write("\x1b[2J\x1b[H" + text + "\n");
+        } else {
+          console.log(text + "\n");
+        }
+        await sleep(interval);
+      }
+    });
+  });
 
 program
   .command("use")
@@ -120,6 +159,10 @@ program
       console.log(`Restored ${result.restored.join(", ")} from snapshot ${id}`);
     });
   });
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 async function run(fn: () => Promise<void>): Promise<void> {
   installSignalCleanup();
