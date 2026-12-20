@@ -1,0 +1,57 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "venice": {
+      "name": "Venice",
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "apiKey": "fake-venice-key-not-real",
+        "baseURL": "https://example.invalid/v1"
+      },
+      "models": {
+        "llama-3.3-70b": {
+          "name": "Llama 3.3 70B"
+        }
+      }
+    },
+    "nexus-fireworks": {
+      "name": "Nexus Fireworks",
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "apiKey": "fake-fireworks-key-not-real",
+        "baseURL": "https://api.fireworks.ai/inference/v1",
+        "headers": {
+          "X-Title": "OpenCode",
+          "HTTP-Referer": "nexus/v0.12.9"
+        }
+      },
+      "models": {
+        "auto": {
+          "name": "Nexus Auto"
+        }
+      }
+    }
+  },
+  "providers": {
+    "venice": {
+      "name": "Venice",
+      "package": "aisdk:@ai-sdk/openai-compatible",
+      "settings": {
+        "apiKey": "fake-venice-key-not-real",
+        "baseURL": "https://example.invalid/v1"
+      }
+    },
+    "nexus-fireworks": {
+      "name": "Nexus Fireworks",
+      "package": "aisdk:@ai-sdk/openai-compatible",
+      "settings": {
+        "apiKey": "fake-fireworks-key-not-real",
+        "baseURL": "https://api.fireworks.ai/inference/v1"
+      }
+    }
+  },
+  "model": "nexus-fireworks/auto",
+  "permission": {
+    "edit": "ask"
+  }
+}

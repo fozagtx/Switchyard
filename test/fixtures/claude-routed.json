@@ -1,0 +1,20 @@
+{
+  "env": {
+    "CLAUDE_CODE_DISABLE_TERMINAL_TITLE": "1",
+    "ANTHROPIC_BASE_URL": "https://api.fireworks.ai/inference",
+    "ANTHROPIC_CUSTOM_HEADERS": "X-Fireworks-Api-Key: fake-fireworks-key-not-real\nX-Title: Claude Code",
+    "CLAUDE_CODE_PLUGIN_DIRS": "/home/example/.nexus/cli/packages/setup-cli/mods/ultrafast-fireworks"
+  },
+  "model": "auto[1m]",
+  "modelPicker": {
+    "fireconnectManaged": true,
+    "options": [
+      {
+        "model": "auto[1m]",
+        "label": "Nexus Auto"
+      }
+    ],
+    "replaceBuiltInOptions": false
+  },
+  "theme": "dark"
+}

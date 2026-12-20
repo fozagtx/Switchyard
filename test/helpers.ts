@@ -1,4 +1,5 @@
 import { mkdtemp, mkdir, readFile, writeFile, readdir, rm } from "node:fs/promises";
+import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -17,7 +18,13 @@ export async function cleanupHome(home: string): Promise<void> {
   await rm(home, { recursive: true, force: true });
 }
 
-export function fixture(name: "claude-settings.json" | "opencode.json"): Promise<string> {
+export type FixtureName =
+  | "claude-settings.json"
+  | "opencode.json"
+  | "claude-routed.json"
+  | "opencode-routed.json";
+
+export function fixture(name: FixtureName): Promise<string> {
   return readFile(join(fixtures, name), "utf8");
 }
 
@@ -104,4 +111,13 @@ export async function listDir(dir: string): Promise<string[]> {
   } catch {
     return [];
   }
+}
+
+/** Find the table row printed by `status` for an agent. */
+export function statusRow(stdout: string, agentName: string): string {
+  const line = stdout
+    .split(/\r?\n/)
+    .find((l) => l.includes(agentName) && (l.includes("│") || l.includes("|")));
+  assert.ok(line, `status output should contain a row for ${agentName}:\n${stdout}`);
+  return line;
 }
