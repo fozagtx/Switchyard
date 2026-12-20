@@ -31,21 +31,7 @@ switchyard status
 
 Without `npm link`, use `npm run switchyard -- status`. With zsh, `alias sw=switchyard` makes it `sw status`.
 
-### 2. Try it without touching your configs
-
-Every path comes from `HOME`, so point it at a throwaway directory:
-
-```bash
-DEMO=$(mktemp -d)
-mkdir -p "$DEMO/.claude" "$DEMO/.config/opencode"
-cp test/fixtures/claude-settings.json "$DEMO/.claude/settings.json"
-cp test/fixtures/opencode.json "$DEMO/.config/opencode/opencode.json"
-HOME="$DEMO" switchyard status
-HOME="$DEMO" switchyard use claude claude-sonnet-4-5-20250929
-HOME="$DEMO" switchyard status
-```
-
-### 3. Change a model
+### 2. Change a model
 
 ```bash
 switchyard use claude claude-sonnet-4-5-20250929
