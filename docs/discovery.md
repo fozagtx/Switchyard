@@ -38,7 +38,7 @@ Only the top-level `model` key is what Switchyard changes.
 | Field | Value |
 |---|---|
 | Config path | `~/.config/opencode/opencode.json` |
-| Format | JSON (not TOML; no TOML parser needed) |
+| Format | JSON |
 | Key holding the model | top-level `"model"` (live value at discovery: `"nexus-fireworks/auto"`, a `provider/model` string) |
 | Nexus snapshot | `~/.nexus/opencode/config-backup.<hash>.json` |
 | Snapshot shape | same `{ "configPath": ..., "snapshot": { "existed", "raw", "mode", "gid" } }` shape as Claude |
@@ -53,7 +53,7 @@ Only the top-level `model` key is what Switchyard changes.
 
 ## Consequences for the build
 
-- Both files are JSON. `smol-toml` is not installed.
+- Both files are JSON.
 - Both live files are mode `0600`.
 - Both live files contain live API key values (in `env.ANTHROPIC_CUSTOM_HEADERS`
   and `provider.nexus-fireworks.options.apiKey`). Switchyard never prints key

@@ -140,7 +140,7 @@ Filled in from reading this machine's real files; see [`docs/discovery.md`](docs
 | Agent | Config path | Format | Key holding the model | Nexus-routed marker | Module |
 |---|---|---|---|---|---|
 | Claude Code | `~/.claude/settings.json` | JSON | top-level `"model"` | `env.ANTHROPIC_BASE_URL` = `https://api.fireworks.ai/inference` plus a managed signal (Nexus snapshot exists, `modelPicker.fireconnectManaged`, `X-Fireworks-Api-Key` header, or `CLAUDE_CODE_PLUGIN_DIRS` under `~/.nexus/`) | [`src/agents/claude.ts`](src/agents/claude.ts) |
-| OpenCode | `~/.config/opencode/opencode.json` | JSON (not TOML) | top-level `"model"` (`provider/model` string) | a `nexus-*` provider entry in `provider` / `providers` (e.g. `nexus-fireworks`), or `model` prefixed `nexus-` | [`src/agents/opencode.ts`](src/agents/opencode.ts) |
+| OpenCode | `~/.config/opencode/opencode.json` | JSON | top-level `"model"` (`provider/model` string) | a `nexus-*` provider entry in `provider` / `providers` (e.g. `nexus-fireworks`), or `model` prefixed `nexus-` | [`src/agents/opencode.ts`](src/agents/opencode.ts) |
 
 Note: the PRD assumed Claude Code's model lived in `~/.claude.json`. Discovery showed that file has no `model` key; the model, and the file Nexus snapshots, is `~/.claude/settings.json`.
 
