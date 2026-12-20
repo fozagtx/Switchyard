@@ -8,7 +8,7 @@
     "node": ">=22"
   },
   "bin": {
-    "switchyard": "src/cli.ts"
+    "switchyard": "bin/switchyard.mjs"
   },
   "scripts": {
     "switchyard": "tsx src/cli.ts",
