@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1221" height="258" viewBox="0 0 1221 258">
+<rect width="1221" height="258" rx="12" fill="#0d1117"/>
+<rect width="1221" height="38" rx="12" fill="#161b22"/>
+<rect y="26" width="1221" height="12" fill="#161b22"/>
+<circle cx="22" cy="19" r="6" fill="#ff5f56"/><circle cx="42" cy="19" r="6" fill="#ffbd2e"/><circle cx="62" cy="19" r="6" fill="#27c93f"/>
+<text x="610.5" y="24" text-anchor="middle" fill="#8b949e" font-size="12" font-family="Menlo, Monaco, Consolas, monospace">switchyard status</text>
+<g font-family="Menlo, Monaco, Consolas, 'DejaVu Sans Mono', monospace">
+<text x="28" y="62" fill="#8b949e" font-size="14" xml:space="preserve">┌──────────┬─────────────────┬──────────────────────┬───────────────────────────────────────────────────────┬─────────┬────────┐</text>
+<text x="28" y="86" fill="#8b949e" font-size="14" xml:space="preserve">│ Agent    │ Provider        │ Model                │ Key source                                            │ Running │ Nexus  │</text>
+<text x="28" y="110" fill="#e6edf3" font-size="14" xml:space="preserve">├──────────┼─────────────────┼──────────────────────┼───────────────────────────────────────────────────────┼─────────┼────────┤</text>
+<text x="28" y="134" fill="#e6edf3" font-size="14" xml:space="preserve">│ claude   │ fireworks       │ auto[1m]             │ settings.json env (X-Fireworks-Api-Key)               │ <tspan fill="#3fb950">live</tspan>    │ <tspan fill="#58a6ff">routed</tspan> │</text>
+<text x="28" y="158" fill="#e6edf3" font-size="14" xml:space="preserve">├──────────┼─────────────────┼──────────────────────┼───────────────────────────────────────────────────────┼─────────┼────────┤</text>
+<text x="28" y="182" fill="#e6edf3" font-size="14" xml:space="preserve">│ opencode │ nexus-fireworks │ nexus-fireworks/auto │ opencode.json provider.nexus-fireworks.options.apiKey │ <tspan fill="#3fb950">live</tspan>    │ <tspan fill="#58a6ff">routed</tspan> │</text>
+<text x="28" y="206" fill="#e6edf3" font-size="14" xml:space="preserve">└──────────┴─────────────────┴──────────────────────┴───────────────────────────────────────────────────────┴─────────┴────────┘</text>
+</g>
+</svg>
