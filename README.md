@@ -154,15 +154,3 @@ Discovery on this machine (2026-12-20) showed both agents routed through Nexus:
 Switchyard reads those Nexus snapshots directly (no network, no key): `status` shows whether Nexus is routing each agent, and `restore nexus` writes the pre-Nexus original back byte for byte.
 
 > **Fill in before submitting (not written by the build agent):** the specific tasks routed through Nexus during the build, and links to usage screenshots. The build agent did not route work through Nexus itself and did not invent this part.
-
-## What is stubbed
-
-The test seams and demo choices:
-
-- **`SWITCHYARD_TEST_PROCESSES`**: when set (e.g. `claude,node`), `src/running.ts` uses that list instead of calling `ps-list`, so tests 8 and 9 are deterministic. Unset, it reads the real process table with `ps-list`. Verified by hand on this machine: `ps-list` reports `claude` and `opencode`.
-- **`SWITCHYARD_TEST_HOLD_BEFORE_RENAME`**: test 6's seam. When set, `src/safe-write.ts` pauses after the temp file is written and fsynced, just before the rename, prints `SWITCHYARD_HOLD_BEFORE_RENAME <tmp>` to stderr, and waits. The test SIGKILLs the process there and asserts the original file is intact. Inert unless the variable is set.
-- **`HOME`**: every path is derived from `process.env.HOME`, so tests (and the README demo) point it at an `mkdtemp` directory. No test writes to a real config.
-- **Fixtures**: `test/fixtures/*.json` contain obviously fake keys (`fake-fireworks-key-not-real`, `fake-venice-key-not-real`), never real ones.
-- **Screenshot**: `assets/status.svg` is the real `switchyard status` output from this machine rendered to SVG.
-- **Nexus snapshots in the Nexus test**: constructed in Nexus's real on-disk format (`{ configPath, snapshot: { existed, raw, mode, gid } }`), matching the shape read from `~/.nexus/` on this machine.
-- **Not implemented**: `@opentui/solid` watch UI (deliberately out of the critical path; `watch` is a plain redraw).
