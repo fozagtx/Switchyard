@@ -1,8 +1,10 @@
 #!/usr/bin/env -S npx tsx
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
+import { createInterface } from "node:readline/promises";
 import { Command } from "commander";
 
+import type { Agent } from "./agent-types.ts";
 import { findAgent, loadAgents } from "./agents.ts";
 import {
   NotInstalledError,
@@ -67,10 +69,10 @@ program
 
 program
   .command("use")
-  .description("write the model into an agent's config file, behind a lock")
+  .description("write the model into an agent's config file, behind a lock (omit <model> to pick from a list)")
   .argument("<agent>", "agent name (claude, opencode)")
-  .argument("<model>", "model name to write")
-  .action(async (agentName: string, model: string) => {
+  .argument("[model]", "model name to write; omit to choose from models in the agent's config")
+  .action(async (agentName: string, modelArg: string | undefined) => {
     await run(async () => {
       const home = homeDir();
       const { agent, agents } = await findAgent(agentName);
@@ -78,9 +80,6 @@ program
         throw new UnknownAgentError(
           `unknown agent "${agentName}". Known agents: ${agents.map((a) => a.name).join(", ")}`,
         );
-      }
-      if (model.trim().length === 0 || /[\u0000-\u001f\u007f]/.test(model)) {
-        throw new SwitchyardError("model name must be a non-empty single-line string");
       }
 
       const path = agent.configPath(home);
@@ -92,6 +91,11 @@ program
           throw new NotInstalledError(`${agent.name} is not installed: no config file at ${path}; nothing was written`);
         }
         throw err;
+      }
+
+      const model = modelArg ?? (await pickModel(agent, raw, path));
+      if (model.trim().length === 0 || /[\u0000-\u001f\u007f]/.test(model)) {
+        throw new SwitchyardError("model name must be a non-empty single-line string");
       }
 
       // Pure transform: throws UnrecognizedConfigError and writes nothing if
@@ -159,6 +163,45 @@ program
       console.log(`Restored ${result.restored.join(", ")} from snapshot ${id}`);
     });
   });
+
+/** Interactive picker used when `use <agent>` is given without a model. */
+async function pickModel(agent: Agent, raw: string, path: string): Promise<string> {
+  const choices = agent.listModels(raw);
+  if (choices.length === 0) {
+    throw new SwitchyardError(
+      `no model given and no models found in ${path}; use: switchyard use ${agent.name} <model>`,
+    );
+  }
+  let current: string | null = null;
+  try {
+    const parsed = JSON.parse(raw) as { model?: unknown };
+    current = typeof parsed.model === "string" ? parsed.model : null;
+  } catch {
+    current = null;
+  }
+
+  console.log(`Models for ${agent.name}:`);
+  choices.forEach((m, i) => {
+    console.log(`  ${i + 1}) ${m}${m === current ? "  (current)" : ""}`);
+  });
+
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  let answer: string;
+  try {
+    answer = (await rl.question("Pick a number or type a model name: ")).trim();
+  } finally {
+    rl.close();
+  }
+  if (answer.length === 0) throw new SwitchyardError("no model selected; nothing was written");
+  if (/^\d+$/.test(answer)) {
+    const index = Number.parseInt(answer, 10) - 1;
+    if (index < 0 || index >= choices.length) {
+      throw new SwitchyardError(`selection ${answer} is out of range (1-${choices.length}); nothing was written`);
+    }
+    return choices[index];
+  }
+  return answer;
+}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));

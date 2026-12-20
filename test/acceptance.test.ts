@@ -403,3 +403,22 @@ test("Nexus integration: status shows agents routed by Nexus and restore from th
   assert.doesNotMatch(statusRow(after.stdout, "claude"), /routed/i);
   assert.doesNotMatch(statusRow(after.stdout, "opencode"), /routed/i);
 });
+
+// ---------------------------------------------------------------------------
+// Extra: use <agent> without a model offers a picker and writes the choice.
+// ---------------------------------------------------------------------------
+test("extra: use opencode with no model lists models from its config and writes the numbered pick", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+
+  const before = await installOpencode(home);
+
+  const res = runCli(["use", "opencode"], { home, input: "2\n" });
+  assert.equal(res.status, 0, `picker should succeed, stderr: ${res.stderr}`);
+  assert.match(res.stdout, /1\) venice\/llama-3\.3-70b\s+\(current\)/, `list should mark the current model:\n${res.stdout}`);
+  assert.match(res.stdout, /2\) venice\/qwen3-coder/, `list should include models declared in the config:\n${res.stdout}`);
+
+  const after = await readFile(opencodePath(home), "utf8");
+  assert.equal(after, before.replace('"model": "venice/llama-3.3-70b"', '"model": "venice/qwen3-coder"'));
+  assert.equal(JSON.parse(after).model, "venice/qwen3-coder");
+});

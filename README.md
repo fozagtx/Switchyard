@@ -40,7 +40,7 @@ switchyard status
 |---|---|
 | `switchyard status` | Prints one table: agent, provider, model, where its key comes from, and whether that agent is running (plus whether Nexus is routing it) |
 | `switchyard watch` | Redraws that table on an interval until interrupted (`--interval <ms>`, default 2000) |
-| `switchyard use <agent> <model>` | Writes the model into that agent's config file, behind a lock |
+| `switchyard use <agent> <model>` | Writes the model into that agent's config file, behind a lock. Omit `<model>` (`switchyard use opencode`) to list the models found in that agent's config and pick one by number |
 | `switchyard snapshot` | Copies both config files into a dated folder Switchyard owns (`~/.switchyard/snapshots/<id>/`) |
 | `switchyard restore <id>` | Writes a snapshot's configs back. Also `restore nexus` (both agents) or `restore nexus:<agent>` to restore from the snapshot Nexus keeps under `~/.nexus/` |
 
@@ -85,7 +85,7 @@ Run the tests:
 npm test
 ```
 
-Expected output (all 14 pass; each test runs the CLI against its own `mkdtemp` home directory, so no real config is touched):
+Expected output (all 15 pass; each test runs the CLI against its own `mkdtemp` home directory, so no real config is touched):
 
 ```
 ✔ 4: use claude <model> writes the model and leaves every other byte identical
@@ -102,8 +102,9 @@ Expected output (all 14 pass; each test runs the CLI against its own `mkdtemp` h
 ✔ 12: use on a read-only config fails with a permission message and leaves nothing behind
 ✔ extra: status after use reports exactly the model that use was given
 ✔ Nexus integration: status shows agents routed by Nexus and restore from the Nexus snapshot reproduces each config byte for byte
-ℹ tests 14
-ℹ pass 14
+✔ extra: use opencode with no model lists models from its config and writes the numbered pick
+ℹ tests 15
+ℹ pass 15
 ℹ fail 0
 ```
 

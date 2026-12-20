@@ -71,6 +71,7 @@ export interface RunOptions {
   home: string;
   env?: Record<string, string>;
   timeoutMs?: number;
+  input?: string;
 }
 
 /** Run the Switchyard CLI against a throwaway HOME. Never touches the real home. */
@@ -79,6 +80,7 @@ export function runCli(args: string[], opts: RunOptions): CliResult {
     cwd: repoRoot,
     encoding: "utf8",
     timeout: opts.timeoutMs ?? 30_000,
+    input: opts.input,
     env: {
       ...process.env,
       HOME: opts.home,

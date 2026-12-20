@@ -30,4 +30,10 @@ export interface Agent {
    * Throws UnrecognizedConfigError when the layout is not one Switchyard knows.
    */
   setModel(raw: string, model: string): string;
+  /**
+   * Model names this agent's config already mentions (current model plus any
+   * models declared in the config), for the interactive `use <agent>` picker.
+   * Returns [] when the config cannot be read.
+   */
+  listModels(raw: string): string[];
 }

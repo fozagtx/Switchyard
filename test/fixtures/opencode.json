@@ -11,6 +11,9 @@
       "models": {
         "llama-3.3-70b": {
           "name": "Llama 3.3 70B"
+        },
+        "qwen3-coder": {
+          "name": "Qwen3 Coder"
         }
       }
     }

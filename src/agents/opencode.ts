@@ -103,6 +103,28 @@ export const agent: Agent = {
   setModel(raw: string, model: string): string {
     return setTopLevelString(raw, "model", model);
   },
+
+  listModels(raw: string): string[] {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return [];
+    }
+    if (!isRecord(parsed)) return [];
+    const out = new Set<string>();
+    if (typeof parsed.model === "string") out.add(parsed.model);
+    for (const bag of [parsed.provider, parsed.providers]) {
+      if (!isRecord(bag)) continue;
+      for (const [providerId, entry] of Object.entries(bag)) {
+        if (!isRecord(entry) || !isRecord(entry.models)) continue;
+        for (const modelId of Object.keys(entry.models)) {
+          out.add(`${providerId}/${modelId}`);
+        }
+      }
+    }
+    return [...out];
+  },
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

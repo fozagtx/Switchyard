@@ -106,6 +106,25 @@ export const agent: Agent = {
   setModel(raw: string, model: string): string {
     return setTopLevelString(raw, "model", model);
   },
+
+  listModels(raw: string): string[] {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return [];
+    }
+    if (!isRecord(parsed)) return [];
+    const out = new Set<string>();
+    if (typeof parsed.model === "string") out.add(parsed.model);
+    const picker = isRecord(parsed.modelPicker) ? parsed.modelPicker : {};
+    if (Array.isArray(picker.options)) {
+      for (const opt of picker.options) {
+        if (isRecord(opt) && typeof opt.model === "string") out.add(opt.model);
+      }
+    }
+    return [...out];
+  },
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
