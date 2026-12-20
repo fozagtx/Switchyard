@@ -1,0 +1,22 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "venice": {
+      "name": "Venice",
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "apiKey": "fake-venice-key-not-real",
+        "baseURL": "https://example.invalid/v1"
+      },
+      "models": {
+        "llama-3.3-70b": {
+          "name": "Llama 3.3 70B"
+        }
+      }
+    }
+  },
+  "model": "venice/llama-3.3-70b",
+  "permission": {
+    "edit": "ask"
+  }
+}

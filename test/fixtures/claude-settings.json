@@ -1,0 +1,20 @@
+{
+  "env": {
+    "CLAUDE_CODE_DISABLE_TERMINAL_TITLE": "1"
+  },
+  "permissions": {
+    "allow": [
+      "Read",
+      "Bash(git status)"
+    ]
+  },
+  "model": "opus",
+  "effortLevel": "high",
+  "modelSettings": {
+    "opus": {
+      "effort": "high"
+    }
+  },
+  "theme": "dark",
+  "autoMode": true
+}
