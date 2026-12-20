@@ -23,7 +23,7 @@ switchyard runs on macOS, Linux and Windows with Node 22 or later. There is no b
 ### 1. Install
 
 ```bash
-git clone <your-fork-or-repo-url> switchyard && cd switchyard
+git clone https://github.com/fozagtx/Switchyard && cd Switchyard
 npm ci
 npm link          # optional: puts `switchyard` on your PATH
 switchyard status
