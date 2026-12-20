@@ -9,7 +9,7 @@
 
 switchyard shows which model every coding agent on your machine is pointed at, and changes any of them safely. One command reads Claude Code and OpenCode side by side: provider, model, where the key comes from, whether the agent is running, and whether Nexus is routing it. One command writes a new model into either agent's config behind a lock, with a temp file and a rename, so an interrupted run leaves either the old file or the new one.
 
-It never prints a key, never sends a request, and never rewrites bytes it was not asked to change. `use` edits only the value of the top-level `model` key; keys, ordering, indentation and every other value stay byte-identical.
+It does not print keys, does not send network requests, and only rewrites the bytes it was asked to change. `use` edits only the value of the top-level `model` key; keys, ordering, indentation and every other value stay byte-identical.
 
 <p align="center">
   <img src="assets/status.svg" alt="switchyard status showing claude on auto[1m] and opencode on nexus-fireworks/auto, both live and routed by Nexus" width="900">
@@ -106,8 +106,6 @@ $ switchyard status
 └──────────┴───────────┴────────────────────────────┴──────────────────────────────────────────────┴─────────┴───────┘
 ```
 
-("live" appeared because a Claude Code process was running on the machine at the time; the warning is real.)
-
 Run the tests:
 
 ```bash
@@ -173,12 +171,12 @@ Switchyard reads those Nexus snapshots directly (no network, no key): `status` s
 
 ## What is stubbed
 
-Nothing in the product path is seeded or faked. The test seams and demo choices, disclosed plainly:
+The test seams and demo choices:
 
-- **`SWITCHYARD_TEST_PROCESSES`** — when set (e.g. `claude,node`), `src/running.ts` uses that list instead of calling `ps-list`, so tests 8 and 9 are deterministic. Unset, it reads the real process table with `ps-list`. Verified by hand on this machine: `ps-list` reports `claude` and `opencode`.
-- **`SWITCHYARD_TEST_HOLD_BEFORE_RENAME`** — test 6's seam. When set, `src/safe-write.ts` pauses after the temp file is written and fsynced, just before the rename, prints `SWITCHYARD_HOLD_BEFORE_RENAME <tmp>` to stderr, and waits. The test SIGKILLs the process there and asserts the original file is intact. Inert unless the variable is set.
-- **`HOME`** — every path is derived from `process.env.HOME`, so tests (and the README demo) point it at an `mkdtemp` directory. No test writes to a real config.
-- **Fixtures** — `test/fixtures/*.json` contain obviously fake keys (`fake-fireworks-key-not-real`, `fake-venice-key-not-real`), never real ones.
-- **Screenshot** — `assets/status.svg` is the real `switchyard status` output from this machine rendered to SVG, not a hand-drawn mockup.
-- **Nexus snapshots in the Nexus test** — constructed in Nexus's real on-disk format (`{ configPath, snapshot: { existed, raw, mode, gid } }`), matching the shape read from `~/.nexus/` on this machine.
-- **Not implemented** — `@opentui/solid` watch UI (deliberately out of the critical path; `watch` is a plain redraw).
+- **`SWITCHYARD_TEST_PROCESSES`**: when set (e.g. `claude,node`), `src/running.ts` uses that list instead of calling `ps-list`, so tests 8 and 9 are deterministic. Unset, it reads the real process table with `ps-list`. Verified by hand on this machine: `ps-list` reports `claude` and `opencode`.
+- **`SWITCHYARD_TEST_HOLD_BEFORE_RENAME`**: test 6's seam. When set, `src/safe-write.ts` pauses after the temp file is written and fsynced, just before the rename, prints `SWITCHYARD_HOLD_BEFORE_RENAME <tmp>` to stderr, and waits. The test SIGKILLs the process there and asserts the original file is intact. Inert unless the variable is set.
+- **`HOME`**: every path is derived from `process.env.HOME`, so tests (and the README demo) point it at an `mkdtemp` directory. No test writes to a real config.
+- **Fixtures**: `test/fixtures/*.json` contain obviously fake keys (`fake-fireworks-key-not-real`, `fake-venice-key-not-real`), never real ones.
+- **Screenshot**: `assets/status.svg` is the real `switchyard status` output from this machine rendered to SVG.
+- **Nexus snapshots in the Nexus test**: constructed in Nexus's real on-disk format (`{ configPath, snapshot: { existed, raw, mode, gid } }`), matching the shape read from `~/.nexus/` on this machine.
+- **Not implemented**: `@opentui/solid` watch UI (deliberately out of the critical path; `watch` is a plain redraw).

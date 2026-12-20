@@ -1,4 +1,4 @@
-# Discovery — real config layouts on this machine
+# Discovery: real config layouts on this machine
 
 Recorded 2026-12-20 before any code was written. No live config file was modified.
 
