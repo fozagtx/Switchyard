@@ -151,4 +151,4 @@ Discovery on this machine (2026-12-20) showed both agents routed through Nexus:
 - **Claude Code**: model `auto[1m]` ("Nexus Auto"), provider `fireworks`, key sourced from `env.ANTHROPIC_CUSTOM_HEADERS` (`X-Fireworks-Api-Key`) in `~/.claude/settings.json`, with Nexus's snapshot of the pre-Nexus original at `~/.nexus/claude/provider-backup.json`.
 - **OpenCode**: model `nexus-fireworks/auto`, provider `nexus-fireworks` (`opencode.json` `provider.nexus-fireworks.options.apiKey`), with Nexus's snapshot at `~/.nexus/opencode/config-backup.305926329f8ae6f6.json`.
 
-Switchyard reads those Nexus snapshots directly (no network, no key): `status` shows whether Nexus is routing each agent, and `restore nexus` writes the pre-Nexus original back byte for byte.
+Switchyard reads those Nexus snapshots directly: `status` shows whether Nexus is routing each agent, and `restore nexus` writes the pre-Nexus original back byte for byte.
