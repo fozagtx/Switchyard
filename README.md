@@ -14,7 +14,6 @@ It never prints a key, never sends a request, and never rewrites bytes it was no
 <p align="center">
   <img src="assets/status.svg" alt="switchyard status showing claude on auto[1m] and opencode on nexus-fireworks/auto, both live and routed by Nexus" width="900">
   <br><sub>Real <code>switchyard status</code> output on the build machine: both agents live, both routed by Nexus.</sub>
-  <br><sub>README layout modelled on <a href="https://github.com/fozagtx/charon">fozagtx/charon</a>.</sub>
 </p>
 
 ## Use it
