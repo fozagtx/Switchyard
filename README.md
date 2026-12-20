@@ -152,5 +152,3 @@ Discovery on this machine (2026-12-20) showed both agents routed through Nexus:
 - **OpenCode**: model `nexus-fireworks/auto`, provider `nexus-fireworks` (`opencode.json` `provider.nexus-fireworks.options.apiKey`), with Nexus's snapshot at `~/.nexus/opencode/config-backup.305926329f8ae6f6.json`.
 
 Switchyard reads those Nexus snapshots directly (no network, no key): `status` shows whether Nexus is routing each agent, and `restore nexus` writes the pre-Nexus original back byte for byte.
-
-> **Fill in before submitting (not written by the build agent):** the specific tasks routed through Nexus during the build, and links to usage screenshots. The build agent did not route work through Nexus itself and did not invent this part.
