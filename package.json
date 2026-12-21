@@ -1,7 +1,7 @@
 {
   "name": "switchyard",
   "version": "0.1.0",
-  "description": "See which model every coding agent is pointed at, and change any of them safely.",
+  "description": "See and switch the model behind every agent swarm.",
   "private": true,
   "type": "module",
   "engines": {

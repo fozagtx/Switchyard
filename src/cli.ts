@@ -25,7 +25,7 @@ const program = new Command();
 
 program
   .name("sw")
-  .description("See which model every coding agent is pointed at, and change any of them safely.")
+  .description("See and switch the model behind every agent swarm.")
   .version("0.1.0")
   .showHelpAfterError();
 
@@ -169,7 +169,7 @@ async function pickModel(agent: Agent, raw: string, path: string): Promise<strin
   const choices = agent.listModels(raw);
   if (choices.length === 0) {
     throw new SwitchyardError(
-      `no model given and no models found in ${path}; use: switchyard use ${agent.name} <model>`,
+      `no model given and no models found in ${path}; use: sw use ${agent.name} <model>`,
     );
   }
   let current: string | null = null;
@@ -213,11 +213,11 @@ async function run(fn: () => Promise<void>): Promise<void> {
     await fn();
   } catch (err) {
     if (err instanceof SwitchyardError) {
-      console.error(`switchyard: ${err.message}`);
+      console.error(`sw: ${err.message}`);
       process.exitCode = err.exitCode;
     } else {
       const message = err instanceof Error ? err.message : String(err);
-      console.error(`switchyard: ${message}`);
+      console.error(`sw: ${message}`);
       process.exitCode = 1;
     }
   }
