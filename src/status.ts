@@ -1,3 +1,5 @@
+import { homedir } from "node:os";
+
 import Table from "cli-table3";
 import pc from "picocolors";
 
@@ -53,7 +55,7 @@ function renderSessions(rows: SessionRow[]): string {
     table.push([
       row.agent,
       row.pid,
-      row.folder ?? pc.dim("unknown"),
+      row.folder ? compactFolder(row.folder) : pc.dim("unknown"),
       row.state === "busy" ? pc.yellow("busy") : row.state === "idle" ? pc.dim("idle") : pc.dim("unknown"),
       `${row.modelInUse ?? pc.dim("no response yet")}${row.inferred ? "*" : ""}`,
       row.subagentsRunning === null || row.subagentsTotal === null
@@ -61,7 +63,15 @@ function renderSessions(rows: SessionRow[]): string {
         : `${row.subagentsRunning} running / ${row.subagentsTotal}${row.inferred ? "*" : ""}`,
     ]);
   }
-  return table.toString();
+  const note = rows.some((r) => r.inferred) ? "\n* OpenCode: inferred from folder and newest activity, not pid." : "";
+  return table.toString() + note;
+}
+
+function compactFolder(folder: string): string {
+  const home = process.env.HOME || homedir();
+  const short = folder === home ? "~" : folder.startsWith(home + "/") ? `~${folder.slice(home.length)}` : folder;
+  if (short.length <= 36) return short;
+  return `…/${short.split("/").slice(-2).join("/")}`;
 }
 
 export function renderStatus(rows: StatusRow[]): string {
