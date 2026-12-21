@@ -122,6 +122,7 @@ program
 
 program
   .command("restore")
+  .alias("r")
   .description("write a snapshot's configs back: latest by default, an id, or 'nexus' / 'nexus:<agent>'")
   .argument("[id]", "snapshot id; omit for the latest; 'nexus' restores from ~/.nexus/")
   .action(async (idArg: string | undefined) => {

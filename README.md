@@ -61,7 +61,7 @@ Three-command demo:
 ```sh
 sw w
 sw b
-sw restore
+sw r
 ```
 
 Run `sw b` in a second terminal while `sw w` is open. `sw b` saves a snapshot automatically before changing either config.
@@ -75,7 +75,7 @@ Run `sw b` in a second terminal while `sw w` is open. `sw b` saves a snapshot au
 | 5. See available models | `sw cc` or `sw oc` | Numbered models already named in that agent's config |
 | 6. Save a restore point | `sw snapshot` | A short snapshot id |
 | 7. Switch a model | `sw cc <model>` or `sw oc <model>` | A short confirmation and a restart note for live sessions |
-| 8. Undo the test | `sw restore <snapshot-id>` | The saved config bytes are restored |
+| 8. Undo the test | `sw r <snapshot-id>` | The saved config bytes are restored |
 
 Steps 6 to 8 write and restore real config files. Skip them for a read-only evaluation. At the model list, press Enter without a selection to exit without writing.
 
@@ -94,9 +94,9 @@ The recording shows 10 real sessions doing read-only work, including live subage
 | `sw b opus` | Save a snapshot, then change both agents using the model name `opus` |
 | `sw b <claude-model> <opencode-model>` | Give each agent a different model without opening the picker |
 | `sw snapshot` | Save every readable installed config and print its snapshot id |
-| `sw restore` | Restore the latest snapshot |
-| `sw restore <id>` | Restore a specific snapshot |
-| `sw restore nexus` | Restore originals that Nexus saved in `~/.nexus/` |
+| `sw r` | Restore the latest snapshot |
+| `sw r <id>` | Restore a specific snapshot |
+| `sw r nexus` | Restore originals that Nexus saved in `~/.nexus/` |
 | `sw w` | Refresh both tables every second until Ctrl-C |
 | `sw setup` | Install `/sw` command files for installed agents |
 
@@ -155,7 +155,7 @@ A missing file shows `not installed`. To add another agent, add one module to `s
 | `unknown` in the model column | The config layout is unrecognised; inspect the file before switching |
 | `another switchyard run holds the lock` | Wait for the other run; a dead process's lock is cleared on the next run |
 | `permission denied` | Make the config writable with `chmod u+w <file>` |
-| `no snapshots yet` | Run `sw snapshot` before `sw restore` |
+| `no snapshots yet` | Run `sw snapshot` before `sw r` |
 | `no Nexus snapshot found` | Nexus has not saved an original for that agent |
 | New model not used by a running agent | Restart the agent; it loads its config at start |
 

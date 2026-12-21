@@ -218,7 +218,7 @@ test("snapshot and restore print the id only", async (t) => {
   const snap = runCli(["snapshot"], { home });
   const id = snap.stdout.trim().replace(/^snapshot /, "");
   assert.match(snap.stdout, /^snapshot \S+\n$/);
-  assert.equal(runCli(["restore"], { home }).stdout, `restored ${id}\n`);
+  assert.equal(runCli(["r"], { home }).stdout, `restored ${id}\n`);
 });
 
 test("sw w is the watch command and defaults to a one-second refresh", async () => {
