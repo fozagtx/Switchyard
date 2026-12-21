@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { createInterface } from "node:readline";
 import { Command } from "commander";
+import pc from "picocolors";
 
 import { SLASH_COMMAND_MARKER, type Agent } from "./agent-types.ts";
 import { describeAgents, findAgent, loadAgents, resolveAgent } from "./agents.ts";
@@ -12,7 +13,7 @@ import {
   SwitchyardError,
   UnknownAgentError,
 } from "./errors.ts";
-import { isAgentRunning, listRunningProcessNames } from "./running.ts";
+import { countAgentSessions, listRunningProcesses } from "./running.ts";
 import { installSignalCleanup, writeFileSafely } from "./safe-write.ts";
 import { createSnapshot, latestSnapshotId, restoreFromNexus, restoreSnapshot } from "./snapshots.ts";
 import { collectStatus, renderStatus } from "./status.ts";
@@ -108,14 +109,14 @@ program
       // the file is not a layout Switchyard knows.
       const next = agent.setModel(raw, model);
 
-      const live = isAgentRunning(agent, await listRunningProcessNames());
+      const sessions = countAgentSessions(agent, await listRunningProcesses());
 
       await writeFileSafely({ home, targetPath: path, content: next });
 
-      console.log(`${agent.name} model set to ${model} (${path})`);
-      if (live) {
+      console.log(`${pc.bold(agent.name)}: ${pc.green(model)}`);
+      if (sessions > 0) {
         console.log(
-          `note: a running ${agent.name} process is still holding its previous settings; restart it to pick up the change.`,
+          pc.yellow(`${sessions} running ${sessions === 1 ? "session keeps" : "sessions keep"} the old model until restarted`),
         );
       }
     });
@@ -128,8 +129,7 @@ program
     await run(async () => {
       const home = homeDir();
       const result = await createSnapshot(home, await loadAgents());
-      const what = result.agents.length > 0 ? result.agents.join(", ") : "no agent configs found";
-      console.log(`Snapshot ${result.id} saved (${what}) at ${result.dir}`);
+      console.log(`snapshot ${pc.cyan(result.id)}`);
     });
   });
 
@@ -156,10 +156,7 @@ program
         if (result.restored.length === 0) {
           throw new SnapshotNotFoundError("no Nexus snapshot found under ~/.nexus/ for the requested agent(s)");
         }
-        console.log(`Restored ${result.restored.join(", ")} from Nexus snapshot`);
-        if (result.skipped.length > 0) {
-          console.log(`Skipped (no Nexus snapshot): ${result.skipped.join(", ")}`);
-        }
+        console.log(`${pc.green("restored")} ${result.restored.join(", ")} from nexus`);
         return;
       }
 
@@ -171,7 +168,7 @@ program
       if (result.restored.length === 0) {
         throw new SwitchyardError(`snapshot ${id} contains no configs for known agents`);
       }
-      console.log(`Restored ${result.restored.join(", ")} from snapshot ${id}`);
+      console.log(`${pc.green("restored")} ${pc.cyan(id)}`);
     });
   });
 
@@ -184,7 +181,7 @@ program
       const refused: string[] = [];
       for (const agent of await loadAgents()) {
         if (!(await agent.read(home)).installed) {
-          console.log(`${agent.name}: not installed, skipped`);
+
           continue;
         }
         const path = agent.slashCommandPath(home);
@@ -202,7 +199,7 @@ program
         if (existing !== text) {
           await writeFileSafely({ home, targetPath: path, content: text, mode: 0o644 });
         }
-        console.log(`${agent.name}: /sw installed at ${path}`);
+        console.log(`${pc.green("/sw")} added to ${pc.bold(agent.name)}`);
       }
       if (refused.length > 0) {
         throw new SwitchyardError(
@@ -243,11 +240,11 @@ async function resolveModel(agent: Agent, raw: string, path: string, input: stri
 }
 
 async function pick(agent: Agent, choices: string[], current: string | null): Promise<string> {
-  console.log(`Models for ${agent.name}:`);
   choices.forEach((m, i) => {
-    console.log(`  ${i + 1}) ${m}${m === current ? "  (current)" : ""}`);
+    const line = `${pc.cyan(`${i + 1})`)} ${m}`;
+    console.log(m === current ? `${line}  ${pc.green("(current)")}` : line);
   });
-  const answer = (await ask("Pick a number or type a model name: "))?.trim() ?? "";
+  const answer = (await ask(pc.bold("pick: ")))?.trim() ?? "";
   if (answer.length === 0) {
     throw new SwitchyardError("no model selected; nothing was written");
   }
@@ -300,7 +297,7 @@ async function run(fn: () => Promise<void>): Promise<void> {
     await fn();
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    console.error(`sw: ${message}`);
+    console.error(`${pc.red("sw:")} ${message}`);
     process.exitCode = err instanceof SwitchyardError ? err.exitCode : 1;
   }
 }

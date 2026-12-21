@@ -196,3 +196,27 @@ test("a helper process started by an agent session is not counted as another ses
   assert.equal(res.status, 0, res.stderr);
   assert.match(statusRow(res.stdout, "opencode"), /\b2 live\b/);
 });
+
+test("use prints one short line per fact", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installClaude(home);
+
+  const res = runCli(["cc", "sonnet"], { home, env: { SWITCHYARD_TEST_PROCESSES: "claude,claude,claude" } });
+  assert.equal(res.status, 0, res.stderr);
+  assert.equal(res.stdout, "claude: sonnet\n3 running sessions keep the old model until restarted\n");
+
+  const quietRun = runCli(["cc", "opus"], { home, env: quiet });
+  assert.equal(quietRun.stdout, "claude: opus\n");
+});
+
+test("snapshot and restore print the id only", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installClaude(home);
+
+  const snap = runCli(["snapshot"], { home });
+  const id = snap.stdout.trim().replace(/^snapshot /, "");
+  assert.match(snap.stdout, /^snapshot \S+\n$/);
+  assert.equal(runCli(["restore"], { home }).stdout, `restored ${id}\n`);
+});

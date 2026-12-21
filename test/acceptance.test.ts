@@ -114,7 +114,7 @@ test("10: snapshot then use then restore restores both configs byte for byte", a
 
   const snap = runCli(["snapshot"], { home });
   assert.equal(snap.status, 0, `snapshot should succeed, stderr: ${snap.stderr}`);
-  const idMatch = snap.stdout.match(/Snapshot (\S+) saved/);
+  const idMatch = snap.stdout.match(/^snapshot (\S+)$/m);
   assert.ok(idMatch, `snapshot output must name the snapshot id, got: ${snap.stdout}`);
   const id = idMatch[1];
 
@@ -277,7 +277,7 @@ test("9: use on a running agent writes the file and says the process still holds
   assert.equal(JSON.parse(await readFile(claudePath(home), "utf8")).model, "claude-sonnet-4-5");
   assert.match(
     res.stdout,
-    /running claude process is still holding its previous settings/i,
+    /^1 running session keeps the old model until restarted$/m,
     `output should warn about the running process, got: ${res.stdout}`,
   );
 });

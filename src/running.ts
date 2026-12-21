@@ -44,11 +44,6 @@ export async function listRunningProcesses(): Promise<RunningProcess[]> {
   }
 }
 
-/** Kept for callers that only need names. */
-export async function listRunningProcessNames(): Promise<string[]> {
-  return (await listRunningProcesses()).flatMap((p) => p.names);
-}
-
 /**
  * How many sessions of this agent are running. A process whose parent is
  * also one of this agent's processes is a helper of that session, not a new
@@ -59,11 +54,6 @@ export function countAgentSessions(agent: Agent, processes: RunningProcess[]): n
   const matching = processes.filter((p) => p.names.some((n) => names.has(n)));
   const pids = new Set(matching.map((p) => p.pid));
   return matching.filter((p) => !pids.has(p.ppid)).length;
-}
-
-export function isAgentRunning(agent: Agent, runningNames: string[]): boolean {
-  const running = new Set(runningNames.map(normalize));
-  return agent.processNames.some((name) => running.has(normalize(name)));
 }
 
 function normalize(name: string): string {
