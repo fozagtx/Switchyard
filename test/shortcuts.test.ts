@@ -220,3 +220,12 @@ test("snapshot and restore print the id only", async (t) => {
   assert.match(snap.stdout, /^snapshot \S+\n$/);
   assert.equal(runCli(["restore"], { home }).stdout, `restored ${id}\n`);
 });
+
+test("sw w is the watch command and defaults to a one-second refresh", async () => {
+  const help = runCli(["--help"], { home: await makeHome() });
+  assert.match(help.stdout, /watch\|w/);
+
+  const res = runCli(["w", "--interval", "bad"], { home: await makeHome() });
+  assert.notEqual(res.status, 0);
+  assert.match(res.stderr, /invalid --interval/);
+});

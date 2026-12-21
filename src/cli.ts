@@ -52,8 +52,9 @@ program
 
 program
   .command("watch")
-  .description("redraw the status table on an interval until interrupted")
-  .option("-i, --interval <ms>", "redraw interval in milliseconds", "2000")
+  .alias("w")
+  .description("redraw the status table every second until interrupted")
+  .option("-i, --interval <ms>", "redraw interval in milliseconds", "1000")
   .action(async (opts: { interval: string }) => {
     await run(async () => {
       const interval = Number.parseInt(opts.interval, 10);
