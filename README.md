@@ -2,7 +2,7 @@
 
 # Switchyard
 
-**See and switch the model behind every coding agent.**
+**See and switch the model behind every agent swarm.**
 
 Switchyard reads Claude Code and OpenCode side by side and shows which model each one uses, where its key is stored, whether it is running, and whether Nexus routes it. One command changes the model in either config, behind a lock.
 
