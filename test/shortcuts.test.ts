@@ -173,3 +173,26 @@ test("a number as the model picks that entry from the full list, so /sw oc 2 wor
   assert.notEqual(out.status, 0);
   assert.match(out.stderr, /out of range \(1-2\)/);
 });
+
+test("status counts every running session of each agent", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installClaude(home);
+  await installOpencode(home);
+
+  const res = runCli([], { home, env: { SWITCHYARD_TEST_PROCESSES: "claude,claude,claude,opencode,opencode,node" } });
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(statusRow(res.stdout, "claude"), /\b3 live\b/);
+  assert.match(statusRow(res.stdout, "opencode"), /\b2 live\b/);
+});
+
+test("a helper process started by an agent session is not counted as another session", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installOpencode(home);
+
+  // name:pid:ppid. Session 10 started helper 11 with the same name.
+  const res = runCli([], { home, env: { SWITCHYARD_TEST_PROCESSES: "opencode:10:1,opencode:11:10,opencode:20:1" } });
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(statusRow(res.stdout, "opencode"), /\b2 live\b/);
+});

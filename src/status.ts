@@ -2,7 +2,7 @@ import Table from "cli-table3";
 import pc from "picocolors";
 
 import type { Agent } from "./agent-types.ts";
-import { isAgentRunning, listRunningProcessNames } from "./running.ts";
+import { countAgentSessions, listRunningProcesses } from "./running.ts";
 
 export interface StatusRow {
   agent: string;
@@ -10,13 +10,14 @@ export interface StatusRow {
   provider: string;
   model: string;
   keySource: string;
-  running: boolean;
+  /** Number of running sessions of this agent. */
+  sessions: number;
   nexusRouted: boolean;
 }
 
 /** Read every agent and check what is running. Read-only: touches no file. */
 export async function collectStatus(home: string, agents: Agent[]): Promise<StatusRow[]> {
-  const runningNames = await listRunningProcessNames();
+  const processes = await listRunningProcesses();
   const rows: StatusRow[] = [];
   for (const agent of agents) {
     const read = await agent.read(home);
@@ -26,7 +27,7 @@ export async function collectStatus(home: string, agents: Agent[]): Promise<Stat
       provider: read.installed ? read.provider ?? "-" : "-",
       model: !read.installed ? "not installed" : read.recognized && read.model !== null ? read.model : "unknown",
       keySource: read.installed ? read.keySource ?? "-" : "-",
-      running: read.installed && isAgentRunning(agent, runningNames),
+      sessions: read.installed ? countAgentSessions(agent, processes) : 0,
       nexusRouted: read.installed && read.nexusRouted,
     });
   }
@@ -44,7 +45,7 @@ export function renderStatus(rows: StatusRow[]): string {
       : row.model === "unknown"
         ? pc.yellow(row.model)
         : row.model;
-    const running = !row.installed ? pc.dim("-") : row.running ? pc.green("live") : pc.dim("no");
+    const running = !row.installed ? pc.dim("-") : row.sessions > 0 ? pc.green(`${row.sessions} live`) : pc.dim("no");
     const nexus = row.nexusRouted ? pc.cyan("routed") : pc.dim("-");
     table.push([
       row.agent,
