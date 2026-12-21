@@ -44,8 +44,8 @@ export async function listRunningProcesses(): Promise<RunningProcess[]> {
       if (p.cmd) names.add(normalize(p.cmd.split(" ")[0]));
       return { names: [...names], pid: p.pid, ppid: p.ppid };
     });
-  } catch {
-    return [];
+  } catch (err) {
+    throw new Error(`could not inspect running processes: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 

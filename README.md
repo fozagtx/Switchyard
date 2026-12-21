@@ -4,13 +4,15 @@
 
 **See and switch the model behind every agent swarm, without breaking context or spilling sessions.**
 
-Switchyard reads Claude Code and OpenCode side by side and shows which model each one uses, where its key is stored, whether it is running, and whether Nexus routes it. One command changes the model in either config, behind a lock.
+Switchyard reads Claude Code and OpenCode side by side and shows which model each one uses, where its key is stored, every live session, and its subagent count. One command changes the model in either config, behind a lock.
+
+It changes the default model that new sessions load. Running sessions keep their loaded model until restarted. Switchyard does not spawn agents or assign their work.
 
 [Get started](#get-started) · [Commands](#commands) · [Troubleshooting](#troubleshooting)
 
 </div>
 
-![sw switching models across 10 live Claude Code and OpenCode sessions](assets/demo.gif)
+![sw showing 10 live Claude Code and OpenCode sessions and their subagents](assets/demo.gif)
 
 [Watch the recording as video](assets/demo.mp4)
 
@@ -36,7 +38,7 @@ Editing those files by hand carries its own risk. A half-saved file breaks the a
 | :--- | :---: | :---: |
 | Every agent's model in one view | No | **Yes** |
 | Counts running sessions per agent | No | **Yes** |
-| Shows each session and its subagents | No | **Yes** |
+| Shows each session and subagent counts | No | **Yes** |
 | Rest of the file kept as it was | Depends | **Yes** |
 | Safe if interrupted mid-write | No | **Yes** |
 | Two writes at once blocked | No | **Yes** |
@@ -64,18 +66,26 @@ Switchyard reads these files. An agent whose file is missing shows `not installe
 
 To add an agent, add one module to `src/agents/`. Config layouts are in [docs/discovery.md](docs/discovery.md).
 
-The session rows come from the agents' own records. Claude Code stores them in `~/.claude/sessions/` and `~/.claude/projects/`; OpenCode stores them in `opencode.db`. A running Claude Code session uses `busy` while it works and `idle` while it waits. OpenCode is marked busy when it or one of its subagents is working. `Subagents` shows running and total for that session. OpenCode does not record a process id on a session, so multiple OpenCode processes in one folder are matched to that folder's newest sessions. Switchyard reads these records and never edits them.
+| Session field | Source |
+| :--- | :--- |
+| State | Claude Code's session record; OpenCode's busy and idle timestamps |
+| Last model | The model that produced the session's last response |
+| Subagents | Running and total. Active Claude Code subagents omit `finished` until done |
+| Unknown values | Shown as `unknown`, never as a confirmed zero |
+| OpenCode `*` | Metadata inferred from folder and newest activity because its database has no owning pid |
+
+Claude Code records live in `~/.claude/sessions/` and `~/.claude/projects/`; OpenCode records live in `opencode.db`. Switchyard reads these records and never edits them.
 
 ## Commands
 
 | Type | What it does |
 | :--- | :--- |
-| `sw` | Status table, then one row per live session with its folder, state, model in use and subagents |
+| `sw` | Status table, then one row per live session with folder, state, last model and subagent counts |
 | `sw cc` | Numbered list of Claude Code's models, pick one |
 | `sw cc opus` | Switch Claude Code to `opus` |
 | `sw oc kimi` | Switch OpenCode to the one model matching `kimi`, or list the matches |
 | `sw oc 3` | Switch OpenCode to number 3 from its list |
-| `sw snapshot` | Save both configs |
+| `sw snapshot` | Save every readable installed config |
 | `sw restore` | Put back the latest snapshot |
 | `sw restore nexus` | Put back the originals Nexus saved in `~/.nexus/` |
 | `sw watch` | Both tables redrawn every 2 seconds, so you see sessions and subagents start, work and stop |
@@ -121,7 +131,7 @@ Inside Claude Code or OpenCode, type the same thing after `/sw`: `/sw` for the t
 | :--- | :--- |
 | Tested on | macOS, Node 26, real Claude Code and OpenCode configs |
 | Untested | Linux and Windows (ps-list supports both) |
-| Tests | 35 passing, each against its own temporary home directory |
+| Tests | 36 passing, each against its own temporary home directory |
 
 ## Development
 

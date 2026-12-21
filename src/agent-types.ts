@@ -26,8 +26,11 @@ export interface SessionInfo {
   state: "busy" | "idle" | null;
   /** The model this session last answered with. A config change does not alter it. */
   modelInUse: string | null;
-  subagentsRunning: number;
-  subagentsTotal: number;
+  /** Null when session records could not be read. Never fake a zero. */
+  subagentsRunning: number | null;
+  subagentsTotal: number | null;
+  /** True when metadata was inferred from the working folder, not a process-linked record. */
+  inferred?: boolean;
 }
 
 export interface Agent {

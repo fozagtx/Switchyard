@@ -27,7 +27,8 @@ export async function collectStatus(home: string, agents: Agent[]): Promise<stri
   const sessions: SessionRow[] = [];
   for (const agent of agents) {
     const read = await agent.read(home);
-    const procs = read.installed ? agentSessionProcesses(agent, processes) : [];
+    // A missing config does not mean no process: agents can run with defaults.
+    const procs = agentSessionProcesses(agent, processes);
     rows.push({
       agent: agent.name,
       installed: read.installed,
@@ -45,17 +46,19 @@ export async function collectStatus(home: string, agents: Agent[]): Promise<stri
 
 function renderSessions(rows: SessionRow[]): string {
   const table = new Table({
-    head: ["Agent", "Pid", "Folder", "State", "Model in use", "Subagents"],
+    head: ["Agent", "Pid", "Folder", "State", "Last model", "Subagents"],
     style: { head: [], border: [] },
   });
   for (const row of rows) {
     table.push([
       row.agent,
       row.pid,
-      row.folder ?? "?",
-      row.state === "busy" ? pc.yellow("busy") : row.state === "idle" ? pc.dim("idle") : "?",
-      row.modelInUse ?? "?",
-      `${row.subagentsRunning} running / ${row.subagentsTotal}`,
+      row.folder ?? pc.dim("unknown"),
+      row.state === "busy" ? pc.yellow("busy") : row.state === "idle" ? pc.dim("idle") : pc.dim("unknown"),
+      `${row.modelInUse ?? pc.dim("no response yet")}${row.inferred ? "*" : ""}`,
+      row.subagentsRunning === null || row.subagentsTotal === null
+        ? pc.dim("unknown")
+        : `${row.subagentsRunning} running / ${row.subagentsTotal}${row.inferred ? "*" : ""}`,
     ]);
   }
   return table.toString();
@@ -72,7 +75,7 @@ export function renderStatus(rows: StatusRow[]): string {
       : row.model === "unknown"
         ? pc.yellow(row.model)
         : row.model;
-    const running = !row.installed ? pc.dim("-") : row.sessions > 0 ? pc.green(`${row.sessions} live`) : pc.dim("no");
+    const running = row.sessions > 0 ? pc.green(`${row.sessions} live`) : !row.installed ? pc.dim("-") : pc.dim("no");
     const nexus = row.nexusRouted ? pc.cyan("routed") : pc.dim("-");
     table.push([
       row.agent,

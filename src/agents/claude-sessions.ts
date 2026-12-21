@@ -30,8 +30,8 @@ export async function claudeSessions(home: string, processes: RunningProcess[]):
       folder: typeof record?.cwd === "string" ? record.cwd : proc.cwd ?? null,
       state: status === "busy" || status === "idle" ? status : null,
       modelInUse: null,
-      subagentsRunning: 0,
-      subagentsTotal: 0,
+      subagentsRunning: null,
+      subagentsTotal: null,
     };
 
     if (sessionId && /^[A-Za-z0-9_-]+$/.test(sessionId)) {
@@ -40,6 +40,8 @@ export async function claudeSessions(home: string, processes: RunningProcess[]):
         const model = await lastModel(join(base, `${sessionId}.jsonl`));
         if (model === undefined) continue; // no transcript in this project
         info.modelInUse = model;
+        info.subagentsRunning = 0;
+        info.subagentsTotal = 0;
         const subDir = join(base, sessionId, "subagents");
         let files: string[] = [];
         try {
@@ -51,7 +53,8 @@ export async function claudeSessions(home: string, processes: RunningProcess[]):
           const meta = await readJson(join(subDir, f));
           if (!meta) continue;
           info.subagentsTotal += 1;
-          if (meta.finished === false) info.subagentsRunning += 1;
+          // Active records omit `finished`; completed records set it to true.
+          if (meta.finished !== true) info.subagentsRunning = (info.subagentsRunning ?? 0) + 1;
         }
         break;
       }

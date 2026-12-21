@@ -35,8 +35,8 @@ export async function opencodeSessions(home: string, processes: RunningProcess[]
     folder: p.cwd ?? null,
     state: null,
     modelInUse: null,
-    subagentsRunning: 0,
-    subagentsTotal: 0,
+    subagentsRunning: null,
+    subagentsTotal: null,
   });
 
   const dbPath = opencodeDbPath(home);
@@ -47,7 +47,7 @@ export async function opencodeSessions(home: string, processes: RunningProcess[]
     const db = new DatabaseSync(dbPath, { readOnly: true });
     try {
       rows = db
-        .prepare("select id, parent_id, directory, model, time_busy, time_idle, time_updated from session_v2")
+        .prepare("select id, parent_id, directory, model, time_busy, time_idle, time_updated from session_v2 where time_archived is null and time_suspended is null")
         .all() as unknown as Row[];
     } finally {
       db.close();
@@ -75,6 +75,7 @@ export async function opencodeSessions(home: string, processes: RunningProcess[]
     const subs = descendants(top.id, children);
     info.state = busy(top) || subs.some(busy) ? "busy" : "idle";
     info.modelInUse = modelName(top.model);
+    info.inferred = true;
     info.subagentsTotal = subs.length;
     info.subagentsRunning = subs.filter(busy).length;
     return info;

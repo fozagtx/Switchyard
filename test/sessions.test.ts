@@ -35,7 +35,7 @@ test("sw lists each running Claude Code session with its folder, state, model in
       "",
     ].join("\n"),
   );
-  await writeFileAt(join(project, "s-one", "subagents", "agent-1.meta.json"), JSON.stringify({ agentType: "Explore", finished: false }));
+  await writeFileAt(join(project, "s-one", "subagents", "agent-1.meta.json"), JSON.stringify({ agentType: "Explore" }));
   await writeFileAt(join(project, "s-one", "subagents", "agent-2.meta.json"), JSON.stringify({ agentType: "Plan", finished: true }));
 
   const res = runCli([], { home, env: { SWITCHYARD_TEST_PROCESSES: "claude:111:1" } });
@@ -57,8 +57,8 @@ test("sw lists each running OpenCode session from opencode.db with its subagents
   await mkdir(dataDir, { recursive: true });
   const db = new DatabaseSync(join(dataDir, "opencode.db"));
   db.exec(`create table session_v2 (id text, parent_id text, directory text, agent text, model text,
-    time_busy integer, time_idle integer, time_updated integer)`);
-  const add = db.prepare("insert into session_v2 values (?, ?, ?, ?, ?, ?, ?, ?)");
+    time_busy integer, time_idle integer, time_updated integer, time_archived integer, time_suspended integer)`);
+  const add = db.prepare("insert into session_v2 values (?, ?, ?, ?, ?, ?, ?, ?, null, null)");
   const m = (provider: string, id: string) => JSON.stringify({ id, providerID: provider });
   add.run("ses_top", null, "/work/b", "build", m("venice", "glm-5"), 500, 400, 500); // busy
   add.run("ses_sub1", "ses_top", "/work/b", "judge", m("venice", "glm-5"), 600, null, 600); // running
@@ -84,8 +84,8 @@ test("two OpenCode processes in one folder map to its two newest sessions, not t
   await mkdir(dataDir, { recursive: true });
   const db = new DatabaseSync(join(dataDir, "opencode.db"));
   db.exec(`create table session_v2 (id text, parent_id text, directory text, agent text, model text,
-    time_busy integer, time_idle integer, time_updated integer)`);
-  const add = db.prepare("insert into session_v2 values (?, ?, ?, ?, ?, ?, ?, ?)");
+    time_busy integer, time_idle integer, time_updated integer, time_archived integer, time_suspended integer)`);
+  const add = db.prepare("insert into session_v2 values (?, ?, ?, ?, ?, ?, ?, ?, null, null)");
   add.run("ses_a", null, "/w", "build", JSON.stringify({ id: "new", providerID: "p" }), 900, 950, 950);
   add.run("ses_b", null, "/w", "build", JSON.stringify({ id: "older", providerID: "p" }), 800, 850, 850);
   db.close();
@@ -106,3 +106,19 @@ test("no sessions table when nothing is running", async (t) => {
   assert.equal(res.status, 0, res.stderr);
   assert.doesNotMatch(res.stdout, /Subagents/);
 });
+
+test("a live process is still listed when the agent has no config file", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+
+  const res = runCli([], { home, env: { SWITCHYARD_TEST_PROCESSES: "claude:111:1" } });
+  assert.equal(res.status, 0, res.stderr);
+  const row = sessionRow(res.stdout, "claude", 111);
+  assert.match(row, /unknown/, "missing session records are unknown, not confirmed zeroes");
+  assert.doesNotMatch(row, /0 running \/ 0/);
+  assert.match(statusRowForSummary(res.stdout), /1 live/);
+});
+
+function statusRowForSummary(stdout: string): string {
+  return stdout.split("\n").find((l) => /│\s*claude\s*│/.test(l) && !/│\s*claude\s*│\s*\d+\s*│/.test(l)) ?? "";
+}
