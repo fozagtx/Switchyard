@@ -22,6 +22,8 @@ We help builders see and switch expensive models behind every agent swarm in one
 
 ## The solution
 
+Switchyard puts every session, subagent and model in one view, with safe switching and one-command restore.
+
 ```text
   CONFIG FILES                          SWITCHYARD
 
