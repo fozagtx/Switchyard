@@ -49,9 +49,10 @@ Editing those files by hand carries its own risk. A half-saved file breaks the a
 | 2. Clone | `git clone https://github.com/fozagtx/Switchyard && cd Switchyard` | The repo |
 | 3. Install | `npm ci` | Dependencies, no build step |
 | 4. Link | `npm link` | The `sw` command on your PATH |
-| 5. Check your agents | `sw status` | One row per agent with its model |
-| 6. Save a restore point | `sw snapshot` | A snapshot id to undo to |
-| 7. Change a model | `sw use opencode` | A numbered list of models; pick one |
+| 5. Add `/sw` to your agents | `sw setup` | A `/sw` slash command inside Claude Code and OpenCode |
+| 6. Check your agents | `sw` | One row per agent with its model |
+| 7. Save a restore point | `sw snapshot` | A snapshot to undo to |
+| 8. Change a model | `sw oc kimi` | Switched, or a short list of matches to pick from |
 
 Switchyard reads these files. An agent whose file is missing shows `not installed`.
 
@@ -64,15 +65,25 @@ To add an agent, add one module to `src/agents/`. Config layouts are in [docs/di
 
 ## Commands
 
-| Command | What it does | Example |
-| :--- | :--- | :--- |
-| `status` | One table: agent, provider, model, key source, running, Nexus | `sw status` |
-| `watch` | Redraws the table every 2 seconds until Ctrl-C | `sw watch --interval 5000` |
-| `use <agent> <model>` | Writes the model into that agent's config | `sw use claude opus` |
-| `use <agent>` | Lists models from that agent's config, pick by number | `sw use opencode` |
-| `snapshot` | Copies both configs to `~/.switchyard/snapshots/<id>/` | `sw snapshot` |
-| `restore <id>` | Writes a snapshot's configs back exactly | `sw restore 20261221T101500Z` |
-| `restore nexus` | Writes back the originals Nexus saved in `~/.nexus/` | `sw restore nexus:claude` |
+| Type | What it does |
+| :--- | :--- |
+| `sw` | Status table: agent, provider, model, key source, running, Nexus |
+| `sw cc` | Numbered list of Claude Code's models, pick one |
+| `sw cc opus` | Switch Claude Code to `opus` |
+| `sw oc kimi` | Switch OpenCode to the one model matching `kimi`, or list the matches |
+| `sw oc 3` | Switch OpenCode to number 3 from its list |
+| `sw snapshot` | Save both configs |
+| `sw restore` | Put back the latest snapshot |
+| `sw restore nexus` | Put back the originals Nexus saved in `~/.nexus/` |
+| `sw watch` | Status table, redrawn every 2 seconds until Ctrl-C |
+| `sw setup` | Install the `/sw` slash command into each installed agent |
+
+| Short name | Agent |
+| :--- | :--- |
+| `cc`, `c`, `claude` | Claude Code |
+| `oc`, `o`, `opencode` | OpenCode |
+
+Inside Claude Code or OpenCode, type the same thing after `/sw`: `/sw` for the table, `/sw oc` for the list, `/sw oc 3` to pick.
 
 ## Safety
 
@@ -91,10 +102,13 @@ To add an agent, add one module to `src/agents/`. Config layouts are in [docs/di
 | You see | Do this |
 | :--- | :--- |
 | `command not found: sw` | Run `npm link` in the repo, or use `npm run sw -- status` |
+| `/sw` not in the agent's command list | Run `sw setup`, then restart the agent |
+| `sw setup` left `sw.md` unchanged | You already have your own `sw.md` command. Move it aside and run `sw setup` again |
 | `not installed` | No config at the path above for that agent. Check the agent is installed and uses that path |
 | `unknown` in the model column | The config layout is unrecognised. Switchyard leaves it unchanged |
 | `another switchyard run holds the lock` | Wait for the other run to finish. A lock left by a dead process is cleared on the next run |
 | `permission denied` | The config is read-only. Run `chmod u+w <file>` |
+| `no snapshots yet` | Run `sw snapshot` before `sw restore` |
 | `no Nexus snapshot found` | Nexus has not routed that agent, so there is no original to restore |
 | New model not used by a running agent | Restart the agent. It loads its config at start |
 
@@ -104,7 +118,7 @@ To add an agent, add one module to `src/agents/`. Config layouts are in [docs/di
 | :--- | :--- |
 | Tested on | macOS, Node 26, real Claude Code and OpenCode configs |
 | Untested | Linux and Windows (ps-list supports both) |
-| Tests | 15 passing, each against its own temporary home directory |
+| Tests | 27 passing, each against its own temporary home directory |
 
 ## Development
 
