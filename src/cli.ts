@@ -102,6 +102,8 @@ program
         opencodeInput = same === "" || same === "y" || same === "yes" ? claude.model : undefined;
       }
       const opencode = await prepareChange(home, "opencode", opencodeInput);
+      const snapshot = await createSnapshot(home, await loadAgents());
+      console.log(`snapshot ${pc.cyan(snapshot.id)}`);
       await writeChange(home, claude);
       await writeChange(home, opencode);
     });

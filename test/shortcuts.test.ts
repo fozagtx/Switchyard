@@ -236,10 +236,18 @@ test("sw b changes both agents to the same short model name", async (t) => {
   await installClaude(home);
   await installOpencode(home);
 
+  const claudeBefore = await readFile(claudePath(home), "utf8");
+  const opencodeBefore = await readFile(opencodePath(home), "utf8");
   const res = runCli(["b", "qwen"], { home, env: quiet });
   assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stdout, /^snapshot \S+/m, "sw b must save a snapshot before writing");
   assert.equal(JSON.parse(await readFile(claudePath(home), "utf8")).model, "qwen");
   assert.equal(JSON.parse(await readFile(opencodePath(home), "utf8")).model, "venice/qwen3-coder");
+
+  const restored = runCli(["restore"], { home, env: quiet });
+  assert.equal(restored.status, 0, restored.stderr);
+  assert.equal(await readFile(claudePath(home), "utf8"), claudeBefore);
+  assert.equal(await readFile(opencodePath(home), "utf8"), opencodeBefore);
 });
 
 test("sw b accepts a different model for Claude Code and OpenCode", async (t) => {

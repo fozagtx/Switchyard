@@ -56,6 +56,16 @@ To add the experimental `/sw` command to installed agents, run `sw setup`, then 
 
 ## Judge checklist
 
+Three-command demo:
+
+```sh
+sw w
+sw b
+sw restore
+```
+
+Run `sw b` in a second terminal while `sw w` is open. `sw b` saves a snapshot automatically before changing either config.
+
 | Step | Run | Expected result |
 | :--- | :--- | :--- |
 | 1. Verify the build | `npm run typecheck` | No TypeScript errors |
@@ -80,8 +90,8 @@ The recording shows 10 real sessions doing read-only work, including live subage
 | `sw cc opus` | Switch Claude Code to `opus` |
 | `sw cc kimi` | Use the one model matching `kimi`, or list the matches |
 | `sw oc 3` | Switch OpenCode to number 3 from its list |
-| `sw b` | Pick Claude Code by number, then reuse it for OpenCode or pick separately |
-| `sw b opus` | Change both agents using the model name `opus` |
+| `sw b` | Save a snapshot, pick Claude Code by number, then reuse it for OpenCode or pick separately |
+| `sw b opus` | Save a snapshot, then change both agents using the model name `opus` |
 | `sw b <claude-model> <opencode-model>` | Give each agent a different model without opening the picker |
 | `sw snapshot` | Save every readable installed config and print its snapshot id |
 | `sw restore` | Restore the latest snapshot |
