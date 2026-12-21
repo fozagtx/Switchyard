@@ -10,7 +10,9 @@ Switchyard reads Claude Code and OpenCode side by side and shows which model eac
 
 </div>
 
-![switchyard status](assets/status.svg)
+![sw switching the models of live Claude Code and OpenCode sessions](assets/demo.gif)
+
+[Watch the recording as video](assets/demo.mp4)
 
 ## The problem
 
