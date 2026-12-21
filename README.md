@@ -18,7 +18,7 @@ It changes the default model that new sessions load. Running sessions keep their
 
 ## The problem
 
-For developers running agent swarms: see every model and session, avoid config mistakes, and undo changes.
+For developers running agent swarms: one view of every session and subagent, one command to change models.
 
 ## The solution
 
