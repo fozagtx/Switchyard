@@ -10,7 +10,7 @@ Switchyard reads Claude Code and OpenCode side by side and shows which model eac
 
 </div>
 
-![sw switching the models of live Claude Code and OpenCode sessions](assets/demo.gif)
+![sw switching models across 10 live Claude Code and OpenCode sessions](assets/demo.gif)
 
 [Watch the recording as video](assets/demo.mp4)
 
@@ -35,7 +35,7 @@ Editing those files by hand carries its own risk. A half-saved file breaks the a
 | | Editing by hand | Switchyard |
 | :--- | :---: | :---: |
 | Every agent's model in one view | No | **Yes** |
-| Shows which agents are running | No | **Yes** |
+| Counts running sessions per agent | No | **Yes** |
 | Rest of the file kept as it was | Depends | **Yes** |
 | Safe if interrupted mid-write | No | **Yes** |
 | Two writes at once blocked | No | **Yes** |
@@ -67,7 +67,7 @@ To add an agent, add one module to `src/agents/`. Config layouts are in [docs/di
 
 | Type | What it does |
 | :--- | :--- |
-| `sw` | Status table: agent, provider, model, key source, running, Nexus |
+| `sw` | Status table: agent, provider, model, key source, running sessions, Nexus |
 | `sw cc` | Numbered list of Claude Code's models, pick one |
 | `sw cc opus` | Switch Claude Code to `opus` |
 | `sw oc kimi` | Switch OpenCode to the one model matching `kimi`, or list the matches |
@@ -75,7 +75,7 @@ To add an agent, add one module to `src/agents/`. Config layouts are in [docs/di
 | `sw snapshot` | Save both configs |
 | `sw restore` | Put back the latest snapshot |
 | `sw restore nexus` | Put back the originals Nexus saved in `~/.nexus/` |
-| `sw watch` | Status table, redrawn every 2 seconds until Ctrl-C |
+| `sw watch` | Status table redrawn every 2 seconds, so you see sessions start and stop |
 | `sw setup` | Install the `/sw` slash command into each installed agent |
 
 | Short name | Agent |
@@ -118,7 +118,7 @@ Inside Claude Code or OpenCode, type the same thing after `/sw`: `/sw` for the t
 | :--- | :--- |
 | Tested on | macOS, Node 26, real Claude Code and OpenCode configs |
 | Untested | Linux and Windows (ps-list supports both) |
-| Tests | 27 passing, each against its own temporary home directory |
+| Tests | 29 passing, each against its own temporary home directory |
 
 ## Development
 
