@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { SLASH_COMMAND_MARKER, type Agent, type AgentRead } from "../agent-types.ts";
+import { SwitchyardError } from "../errors.ts";
 import { setTopLevelString } from "../json-edit.ts";
 import { opencodeSessions } from "./opencode-sessions.ts";
 
@@ -122,6 +123,11 @@ export const agent: Agent = {
   },
 
   setModel(raw: string, model: string): string {
+    if (!/^[^/\s]+\/\S+$/.test(model)) {
+      throw new SwitchyardError(
+        `OpenCode needs a provider/model name, not "${model}"; run sw oc to pick from the list. Nothing was written`,
+      );
+    }
     return setTopLevelString(raw, "model", model);
   },
 

@@ -49,14 +49,14 @@ export async function collectStatus(home: string, agents: Agent[]): Promise<stri
 function renderSessions(rows: SessionRow[]): string {
   const table = new Table({
     head: ["Agent", "Pid", "Folder", "State", "Last model", "Subagents"],
-    style: { head: [], border: [] },
+    style: { head: [], border: [], compact: true },
   });
   for (const row of rows) {
     table.push([
       row.agent,
       row.pid,
       row.folder ? compactFolder(row.folder) : pc.dim("unknown"),
-      row.state === "busy" ? pc.yellow("busy") : row.state === "idle" ? pc.dim("idle") : pc.dim("unknown"),
+      row.state === "busy" ? pc.yellow("busy") : row.state === "idle" ? pc.dim("idle") : row.state ?? pc.dim("unknown"),
       `${row.modelInUse ?? pc.dim("no response yet")}${row.inferred ? "*" : ""}`,
       row.subagentsRunning === null || row.subagentsTotal === null
         ? pc.dim("unknown")
@@ -77,7 +77,7 @@ function compactFolder(folder: string): string {
 export function renderStatus(rows: StatusRow[]): string {
   const table = new Table({
     head: ["Agent", "Provider", "Model", "Key source", "Running", "Nexus"],
-    style: { head: [], border: [] },
+    style: { head: [], border: [], compact: true },
   });
   for (const row of rows) {
     const model = !row.installed

@@ -265,14 +265,14 @@ test("sw b accepts a different model for Claude Code and OpenCode", async (t) =>
 test("sw b with no arguments picks Claude Code then reuses its model for OpenCode", async (t) => {
   const home = await makeHome();
   t.after(() => cleanupHome(home));
-  await installClaude(home);
+  await writeFileAt(claudePath(home), JSON.stringify({ model: "qwen3-coder" }, null, 2) + "\n");
   await installOpencode(home);
 
   const res = runCli(["b"], { home, env: quiet, input: "1\n\n" });
   assert.equal(res.status, 0, res.stderr);
   assert.match(res.stdout, /same for OpenCode\?/i);
-  assert.equal(JSON.parse(await readFile(claudePath(home), "utf8")).model, "opus");
-  assert.equal(JSON.parse(await readFile(opencodePath(home), "utf8")).model, "opus");
+  assert.equal(JSON.parse(await readFile(claudePath(home), "utf8")).model, "qwen3-coder");
+  assert.equal(JSON.parse(await readFile(opencodePath(home), "utf8")).model, "venice/qwen3-coder");
 });
 
 test("sw b can open a separate OpenCode picker", async (t) => {
@@ -285,4 +285,66 @@ test("sw b can open a separate OpenCode picker", async (t) => {
   assert.equal(res.status, 0, res.stderr);
   assert.equal(JSON.parse(await readFile(claudePath(home), "utf8")).model, "opus");
   assert.equal(JSON.parse(await readFile(opencodePath(home), "utf8")).model, "venice/qwen3-coder");
+});
+
+test("sw b same-for-OpenCode maps a Claude model name to OpenCode's own id", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await writeFileAt(claudePath(home), JSON.stringify({ model: "muse-spark-open[1m]" }, null, 2) + "\n");
+  await writeFileAt(
+    opencodePath(home),
+    JSON.stringify(
+      {
+        model: "nexus-fireworks/auto",
+        provider: { "nexus-fireworks": { models: { auto: {}, "accounts/fireworks/models/muse-spark-open": {} } } },
+      },
+      null,
+      2,
+    ) + "\n",
+  );
+
+  const res = runCli(["b"], { home, env: quiet, input: "1\n\n" });
+  assert.equal(res.status, 0, res.stderr);
+  assert.equal(JSON.parse(await readFile(claudePath(home), "utf8")).model, "muse-spark-open[1m]");
+  assert.equal(
+    JSON.parse(await readFile(opencodePath(home), "utf8")).model,
+    "nexus-fireworks/accounts/fireworks/models/muse-spark-open",
+  );
+});
+
+test("sw b writes nothing when OpenCode has no matching model", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await writeFileAt(claudePath(home), JSON.stringify({ model: "only-claude-has-this" }, null, 2) + "\n");
+  await installOpencode(home);
+  const claudeBefore = await readFile(claudePath(home), "utf8");
+  const opencodeBefore = await readFile(opencodePath(home), "utf8");
+
+  const res = runCli(["b"], { home, env: quiet, input: "1\n\n" });
+  assert.notEqual(res.status, 0);
+  assert.match(res.stderr, /OpenCode.*provider\/model|no OpenCode model/i);
+  assert.equal(await readFile(claudePath(home), "utf8"), claudeBefore);
+  assert.equal(await readFile(opencodePath(home), "utf8"), opencodeBefore);
+});
+
+test("OpenCode refuses a model without a provider prefix", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installOpencode(home);
+  const before = await readFile(opencodePath(home), "utf8");
+
+  const res = runCli(["oc", "made-up-model"], { home, env: quiet });
+  assert.notEqual(res.status, 0);
+  assert.match(res.stderr, /provider\/model/);
+  assert.equal(await readFile(opencodePath(home), "utf8"), before);
+});
+
+test("status tables are compact: one separator line per table", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installClaude(home);
+  await installOpencode(home);
+  const res = runCli([], { home, env: { SWITCHYARD_TEST_PROCESSES: "claude:111:1,opencode:222:1" } });
+  assert.equal(res.status, 0, res.stderr);
+  assert.equal(res.stdout.split("\n").filter((l) => l.startsWith("├")).length, 2, res.stdout);
 });

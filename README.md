@@ -69,7 +69,7 @@ Run `sw b` in a second terminal while `sw w` is open. `sw b` saves a snapshot au
 | Step | Run | Expected result |
 | :--- | :--- | :--- |
 | 1. Verify the build | `npm run typecheck` | No TypeScript errors |
-| 2. Run the tests | `npm test` | 42 tests pass; every write uses a temporary home |
+| 2. Run the tests | `npm test` | 46 tests pass; every write uses a temporary home |
 | 3. Inspect your swarm | `sw` | One summary row per agent, then one row per live session |
 | 4. Watch live work | `sw w` | Tables refresh every second; Ctrl-C exits |
 | 5. See available models | `sw cc` or `sw oc` | Numbered models already named in that agent's config |
@@ -167,7 +167,7 @@ A missing file shows `not installed`. To add another agent, add one module to `s
 | Install | `npm ci` and an isolated `npm link` passed |
 | CLI startup | Linked `sw --help` and `sw` ran successfully |
 | Typecheck | Passed |
-| Tests | 42 passed, 0 failed |
+| Tests | 46 passed, 0 failed |
 | Real demo | 10 live sessions, real work, real subagent records |
 | `/sw` | Command files installed and visible in OpenCode; full TUI execution is not verified |
 

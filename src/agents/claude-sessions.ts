@@ -28,7 +28,7 @@ export async function claudeSessions(home: string, processes: RunningProcess[]):
     const info: SessionInfo = {
       pid: proc.pid,
       folder: typeof record?.cwd === "string" ? record.cwd : proc.cwd ?? null,
-      state: status === "busy" || status === "idle" ? status : null,
+      state: typeof status === "string" && status.length > 0 ? status : null,
       modelInUse: null,
       subagentsRunning: null,
       subagentsTotal: null,

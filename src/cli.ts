@@ -67,7 +67,7 @@ program
       for (;;) {
         const text = (await collectStatus(home, agents)) + `\n\nupdated ${new Date().toLocaleTimeString()} - Ctrl-C to quit`;
         if (process.stdout.isTTY) {
-          process.stdout.write("\x1b[2J\x1b[H" + text + "\n");
+          process.stdout.write("\x1b[H\x1b[2J\x1b[3J" + text + "\n");
         } else {
           console.log(text + "\n");
         }
@@ -99,7 +99,7 @@ program
       if (claudeModel === undefined && opencodeModel === undefined) {
         const same = (await ask(pc.bold("same for OpenCode? [Y/n] ")))?.trim().toLowerCase();
         if (same === null) throw new SwitchyardError("no model selected; nothing was written");
-        opencodeInput = same === "" || same === "y" || same === "yes" ? claude.model : undefined;
+        opencodeInput = same === "" || same === "y" || same === "yes" ? bareModelName(claude.model) : undefined;
       }
       const opencode = await prepareChange(home, "opencode", opencodeInput);
       const snapshot = await createSnapshot(home, await loadAgents());
@@ -292,6 +292,11 @@ async function pick(agent: Agent, choices: string[], current: string | null): Pr
     throw new SwitchyardError("no model selected; nothing was written");
   }
   return /^\d+$/.test(answer) ? byNumber(answer, choices) : answer;
+}
+
+/** "muse-spark-open[1m]" -> "muse-spark-open", so OpenCode can match its own id. */
+function bareModelName(model: string): string {
+  return model.replace(/\[[^\]]*\]$/, "");
 }
 
 function byNumber(answer: string, choices: string[]): string {

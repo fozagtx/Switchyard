@@ -23,7 +23,7 @@ export interface SessionInfo {
   pid: number;
   folder: string | null;
   /** "busy" while it works on a turn, "idle" while it waits for input, null when unknown. */
-  state: "busy" | "idle" | null;
+  state: string | null;
   /** The model this session last answered with. A config change does not alter it. */
   modelInUse: string | null;
   /** Null when session records could not be read. Never fake a zero. */
