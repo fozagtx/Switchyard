@@ -2,7 +2,7 @@
 
 # Switchyard
 
-**See and switch the model behind every agent swarm.**
+**See and switch the model behind every agent swarm, without breaking context or spilling sessions.**
 
 Switchyard reads Claude Code and OpenCode side by side and shows which model each one uses, where its key is stored, whether it is running, and whether Nexus routes it. One command changes the model in either config, behind a lock.
 
@@ -36,6 +36,7 @@ Editing those files by hand carries its own risk. A half-saved file breaks the a
 | :--- | :---: | :---: |
 | Every agent's model in one view | No | **Yes** |
 | Counts running sessions per agent | No | **Yes** |
+| Shows each session and its subagents | No | **Yes** |
 | Rest of the file kept as it was | Depends | **Yes** |
 | Safe if interrupted mid-write | No | **Yes** |
 | Two writes at once blocked | No | **Yes** |
@@ -63,11 +64,13 @@ Switchyard reads these files. An agent whose file is missing shows `not installe
 
 To add an agent, add one module to `src/agents/`. Config layouts are in [docs/discovery.md](docs/discovery.md).
 
+The session rows come from the agents' own records. Claude Code stores them in `~/.claude/sessions/` and `~/.claude/projects/`; OpenCode stores them in `opencode.db`. A running Claude Code session uses `busy` while it works and `idle` while it waits. OpenCode is marked busy when it or one of its subagents is working. `Subagents` shows running and total for that session. OpenCode does not record a process id on a session, so multiple OpenCode processes in one folder are matched to that folder's newest sessions. Switchyard reads these records and never edits them.
+
 ## Commands
 
 | Type | What it does |
 | :--- | :--- |
-| `sw` | Status table: agent, provider, model, key source, running sessions, Nexus |
+| `sw` | Status table, then one row per live session with its folder, state, model in use and subagents |
 | `sw cc` | Numbered list of Claude Code's models, pick one |
 | `sw cc opus` | Switch Claude Code to `opus` |
 | `sw oc kimi` | Switch OpenCode to the one model matching `kimi`, or list the matches |
@@ -75,7 +78,7 @@ To add an agent, add one module to `src/agents/`. Config layouts are in [docs/di
 | `sw snapshot` | Save both configs |
 | `sw restore` | Put back the latest snapshot |
 | `sw restore nexus` | Put back the originals Nexus saved in `~/.nexus/` |
-| `sw watch` | Status table redrawn every 2 seconds, so you see sessions start and stop |
+| `sw watch` | Both tables redrawn every 2 seconds, so you see sessions and subagents start, work and stop |
 | `sw setup` | Install the `/sw` slash command into each installed agent |
 
 | Short name | Agent |
@@ -118,7 +121,7 @@ Inside Claude Code or OpenCode, type the same thing after `/sw`: `/sw` for the t
 | :--- | :--- |
 | Tested on | macOS, Node 26, real Claude Code and OpenCode configs |
 | Untested | Linux and Windows (ps-list supports both) |
-| Tests | 29 passing, each against its own temporary home directory |
+| Tests | 35 passing, each against its own temporary home directory |
 
 ## Development
 

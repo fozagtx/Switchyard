@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import { SLASH_COMMAND_MARKER, type Agent, type AgentRead } from "../agent-types.ts";
 import { setTopLevelString } from "../json-edit.ts";
+import { claudeSessions } from "./claude-sessions.ts";
 import { hasNexusSnapshot } from "../nexus.ts";
 
 /**
@@ -14,6 +15,8 @@ export const agent: Agent = {
   name: "claude",
   aliases: ["cc", "claude-code"],
   processNames: ["claude"],
+
+  sessions: claudeSessions,
 
   slashCommandPath(home: string): string {
     return join(home, ".claude", "commands", "sw.md");

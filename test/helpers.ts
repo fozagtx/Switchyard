@@ -84,6 +84,8 @@ export function runCli(args: string[], opts: RunOptions): CliResult {
     env: {
       ...process.env,
       HOME: opts.home,
+      // Keep OpenCode's data dir inside the temp home, never the real one.
+      XDG_DATA_HOME: join(opts.home, ".local", "share"),
       NO_COLOR: "1",
       FORCE_COLOR: "0",
       ...opts.env,
@@ -99,6 +101,8 @@ export function spawnCli(args: string[], opts: RunOptions) {
     env: {
       ...process.env,
       HOME: opts.home,
+      // Keep OpenCode's data dir inside the temp home, never the real one.
+      XDG_DATA_HOME: join(opts.home, ".local", "share"),
       NO_COLOR: "1",
       FORCE_COLOR: "0",
       ...opts.env,

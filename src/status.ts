@@ -1,8 +1,8 @@
 import Table from "cli-table3";
 import pc from "picocolors";
 
-import type { Agent } from "./agent-types.ts";
-import { countAgentSessions, listRunningProcesses } from "./running.ts";
+import type { Agent, SessionInfo } from "./agent-types.ts";
+import { agentSessionProcesses, fillProcessCwds, listRunningProcesses } from "./running.ts";
 
 export interface StatusRow {
   agent: string;
@@ -15,23 +15,50 @@ export interface StatusRow {
   nexusRouted: boolean;
 }
 
+interface SessionRow extends SessionInfo {
+  agent: string;
+}
+
 /** Read every agent and check what is running. Read-only: touches no file. */
-export async function collectStatus(home: string, agents: Agent[]): Promise<StatusRow[]> {
+export async function collectStatus(home: string, agents: Agent[]): Promise<string> {
   const processes = await listRunningProcesses();
+  await fillProcessCwds(processes);
   const rows: StatusRow[] = [];
+  const sessions: SessionRow[] = [];
   for (const agent of agents) {
     const read = await agent.read(home);
+    const procs = read.installed ? agentSessionProcesses(agent, processes) : [];
     rows.push({
       agent: agent.name,
       installed: read.installed,
       provider: read.installed ? read.provider ?? "-" : "-",
       model: !read.installed ? "not installed" : read.recognized && read.model !== null ? read.model : "unknown",
       keySource: read.installed ? read.keySource ?? "-" : "-",
-      sessions: read.installed ? countAgentSessions(agent, processes) : 0,
+      sessions: procs.length,
       nexusRouted: read.installed && read.nexusRouted,
     });
+    sessions.push(...(await agent.sessions(home, procs)).map((s) => ({ ...s, agent: agent.name })));
   }
-  return rows;
+  const agentsTable = renderStatus(rows);
+  return sessions.length === 0 ? agentsTable : `${agentsTable}\n\n${renderSessions(sessions)}`;
+}
+
+function renderSessions(rows: SessionRow[]): string {
+  const table = new Table({
+    head: ["Agent", "Pid", "Folder", "State", "Model in use", "Subagents"],
+    style: { head: [], border: [] },
+  });
+  for (const row of rows) {
+    table.push([
+      row.agent,
+      row.pid,
+      row.folder ?? "?",
+      row.state === "busy" ? pc.yellow("busy") : row.state === "idle" ? pc.dim("idle") : "?",
+      row.modelInUse ?? "?",
+      `${row.subagentsRunning} running / ${row.subagentsTotal}`,
+    ]);
+  }
+  return table.toString();
 }
 
 export function renderStatus(rows: StatusRow[]): string {

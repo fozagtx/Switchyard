@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import { SLASH_COMMAND_MARKER, type Agent, type AgentRead } from "../agent-types.ts";
 import { setTopLevelString } from "../json-edit.ts";
+import { opencodeSessions } from "./opencode-sessions.ts";
 
 /**
  * OpenCode: ~/.config/opencode/opencode.json (JSON, not TOML).
@@ -12,6 +13,8 @@ export const agent: Agent = {
   name: "opencode",
   aliases: ["oc"],
   processNames: ["opencode"],
+
+  sessions: opencodeSessions,
 
   slashCommandPath(home: string): string {
     return join(home, ".config", "opencode", "commands", "sw.md");

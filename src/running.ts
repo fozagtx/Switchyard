@@ -1,3 +1,5 @@
+import { execFile } from "node:child_process";
+import { readlink } from "node:fs/promises";
 import { basename } from "node:path";
 import psList from "ps-list";
 
@@ -8,6 +10,8 @@ export interface RunningProcess {
   names: string[];
   pid: number;
   ppid: number;
+  /** Working directory, when known. Filled in by processCwd for real processes. */
+  cwd?: string;
 }
 
 /**
@@ -15,7 +19,7 @@ export interface RunningProcess {
  *
  * Test seam: when SWITCHYARD_TEST_PROCESSES is set, it is used instead of the
  * OS process table. Entries are comma-separated, either "name" or
- * "name:pid:ppid". Unset, ps-list reads the real process table.
+ * "name:pid:ppid[:cwd]". Unset, ps-list reads the real process table.
  */
 export async function listRunningProcesses(): Promise<RunningProcess[]> {
   const fake = process.env.SWITCHYARD_TEST_PROCESSES;
@@ -25,11 +29,12 @@ export async function listRunningProcesses(): Promise<RunningProcess[]> {
       .map((s) => s.trim())
       .filter((s) => s.length > 0)
       .map((entry, i) => {
-        const [name, pid, ppid] = entry.split(":");
+        const [name, pid, ppid, ...cwd] = entry.split(":");
         return {
           names: [normalize(name)],
           pid: pid ? Number(pid) : 100_000 + i,
           ppid: ppid ? Number(ppid) : 1,
+          cwd: cwd.length > 0 ? cwd.join(":") : undefined,
         };
       });
   }
@@ -50,10 +55,43 @@ export async function listRunningProcesses(): Promise<RunningProcess[]> {
  * session, so it is not counted.
  */
 export function countAgentSessions(agent: Agent, processes: RunningProcess[]): number {
+  return agentSessionProcesses(agent, processes).length;
+}
+
+/** One process per running session of this agent (helpers left out), sorted by pid. */
+export function agentSessionProcesses(agent: Agent, processes: RunningProcess[]): RunningProcess[] {
   const names = new Set(agent.processNames.map(normalize));
   const matching = processes.filter((p) => p.names.some((n) => names.has(n)));
   const pids = new Set(matching.map((p) => p.pid));
-  return matching.filter((p) => !pids.has(p.ppid)).length;
+  return matching.filter((p) => !pids.has(p.ppid)).sort((a, b) => a.pid - b.pid);
+}
+
+/** Fill in the working directory of each process that does not have one yet. Read-only. */
+export async function fillProcessCwds(processes: RunningProcess[]): Promise<void> {
+  const missing = processes.filter((p) => p.cwd === undefined);
+  if (missing.length === 0) return;
+  if (process.platform === "linux") {
+    for (const p of missing) {
+      try {
+        p.cwd = await readlink(`/proc/${p.pid}/cwd`);
+      } catch {
+        // process gone or not ours
+      }
+    }
+    return;
+  }
+  // macOS and other BSDs: one lsof call for all pids. -F pn prints "p<pid>" then "n<path>".
+  const out = await new Promise<string>((resolve) => {
+    execFile("lsof", ["-a", "-d", "cwd", "-p", missing.map((p) => p.pid).join(","), "-Fpn"], (_err, stdout) =>
+      resolve(stdout ?? ""),
+    );
+  });
+  const byPid = new Map(missing.map((p) => [p.pid, p]));
+  let current: RunningProcess | undefined;
+  for (const line of out.split("\n")) {
+    if (line.startsWith("p")) current = byPid.get(Number(line.slice(1)));
+    else if (line.startsWith("n") && current) current.cwd = line.slice(1);
+  }
 }
 
 function normalize(name: string): string {

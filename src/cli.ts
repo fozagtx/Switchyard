@@ -16,7 +16,7 @@ import {
 import { countAgentSessions, listRunningProcesses } from "./running.ts";
 import { installSignalCleanup, writeFileSafely } from "./safe-write.ts";
 import { createSnapshot, latestSnapshotId, restoreFromNexus, restoreSnapshot } from "./snapshots.ts";
-import { collectStatus, renderStatus } from "./status.ts";
+import { collectStatus } from "./status.ts";
 
 function homeDir(): string {
   return process.env.HOME && process.env.HOME.length > 0 ? process.env.HOME : homedir();
@@ -26,7 +26,7 @@ const program = new Command();
 
 program
   .name("sw")
-  .description("See and switch the model behind every agent swarm.")
+  .description("See and switch the model behind every agent swarm, without breaking context or spilling sessions.")
   .version("0.1.0")
   .showHelpAfterError()
   .addHelpText(
@@ -46,7 +46,7 @@ program
     await run(async () => {
       const home = homeDir();
       const agents = await loadAgents();
-      console.log(renderStatus(await collectStatus(home, agents)));
+      console.log(await collectStatus(home, agents));
     });
   });
 
@@ -64,8 +64,7 @@ program
       const agents = await loadAgents();
 
       for (;;) {
-        const rows = await collectStatus(home, agents);
-        const text = renderStatus(rows) + `\n\nupdated ${new Date().toLocaleTimeString()} - Ctrl-C to quit`;
+        const text = (await collectStatus(home, agents)) + `\n\nupdated ${new Date().toLocaleTimeString()} - Ctrl-C to quit`;
         if (process.stdout.isTTY) {
           process.stdout.write("\x1b[2J\x1b[H" + text + "\n");
         } else {

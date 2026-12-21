@@ -1,3 +1,5 @@
+import type { RunningProcess } from "./running.ts";
+
 /**
  * Every agent is described the same way once it has been read.
  * A per-agent module fills this in; nothing outside the module needs to know
@@ -14,6 +16,18 @@ export interface AgentRead {
   /** Where the agent's key comes from, by location only. Never a key value. */
   keySource: string | null;
   nexusRouted: boolean;
+}
+
+/** One running session of an agent, read from the agent's own session records. */
+export interface SessionInfo {
+  pid: number;
+  folder: string | null;
+  /** "busy" while it works on a turn, "idle" while it waits for input, null when unknown. */
+  state: "busy" | "idle" | null;
+  /** The model this session last answered with. A config change does not alter it. */
+  modelInUse: string | null;
+  subagentsRunning: number;
+  subagentsTotal: number;
 }
 
 export interface Agent {
@@ -38,6 +52,11 @@ export interface Agent {
    * Returns [] when the config cannot be read.
    */
   listModels(raw: string): string[];
+  /**
+   * Describe each running session. `processes` holds one process per session,
+   * with cwd filled in. Read-only: never writes the agent's files.
+   */
+  sessions(home: string, processes: RunningProcess[]): Promise<SessionInfo[]>;
   /** Where `sw setup` installs this agent's /sw slash command. */
   slashCommandPath(home: string): string;
   /** Contents of this agent's /sw slash command file. */
