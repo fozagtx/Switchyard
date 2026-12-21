@@ -82,43 +82,20 @@ program
   .argument("<agent>", "claude (cc), opencode (oc), or a unique prefix")
   .argument("[model]", "full name, part of a name, or a number; omit to pick from a list")
   .action(async (agentName: string, modelArg: string | undefined) => {
+    await run(() => changeAgent(homeDir(), agentName, modelArg));
+  });
+
+program
+  .command("both")
+  .alias("b")
+  .description("change Claude Code and OpenCode in one command")
+  .argument("<claude-model>", "Claude Code model or unique fragment")
+  .argument("[opencode-model]", "OpenCode model; omit to use the same input for both")
+  .action(async (claudeModel: string, opencodeModel: string | undefined) => {
     await run(async () => {
       const home = homeDir();
-      const { agent, agents } = await findAgent(agentName);
-      if (!agent) {
-        throw new UnknownAgentError(`unknown agent "${agentName}". Known agents: ${describeAgents(agents)}`);
-      }
-
-      const path = agent.configPath(home);
-      let raw: string;
-      try {
-        raw = await readFile(path, "utf8");
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code === "ENOENT") {
-          throw new NotInstalledError(`${agent.name} is not installed: no config file at ${path}; nothing was written`);
-        }
-        throw err;
-      }
-
-      const model = await resolveModel(agent, raw, path, modelArg);
-      if (model.trim().length === 0 || /[\u0000-\u001f\u007f]/.test(model)) {
-        throw new SwitchyardError("model name must be a non-empty single-line string");
-      }
-
-      // Pure transform: throws UnrecognizedConfigError and writes nothing if
-      // the file is not a layout Switchyard knows.
-      const next = agent.setModel(raw, model);
-
-      const sessions = countAgentSessions(agent, await listRunningProcesses());
-
-      await writeFileSafely({ home, targetPath: path, content: next });
-
-      console.log(`${pc.bold(agent.name)}: ${pc.green(model)}`);
-      if (sessions > 0) {
-        console.log(
-          pc.yellow(`${sessions} running ${sessions === 1 ? "session keeps" : "sessions keep"} the old model until restarted`),
-        );
-      }
+      await changeAgent(home, "claude", claudeModel);
+      await changeAgent(home, "opencode", opencodeModel ?? claudeModel);
     });
   });
 
@@ -208,6 +185,40 @@ program
       }
     });
   });
+
+async function changeAgent(home: string, agentName: string, modelArg: string | undefined): Promise<void> {
+  const { agent, agents } = await findAgent(agentName);
+  if (!agent) {
+    throw new UnknownAgentError(`unknown agent "${agentName}". Known agents: ${describeAgents(agents)}`);
+  }
+
+  const path = agent.configPath(home);
+  let raw: string;
+  try {
+    raw = await readFile(path, "utf8");
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") {
+      throw new NotInstalledError(`${agent.name} is not installed: no config file at ${path}; nothing was written`);
+    }
+    throw err;
+  }
+
+  const model = await resolveModel(agent, raw, path, modelArg);
+  if (model.trim().length === 0 || /[\u0000-\u001f\u007f]/.test(model)) {
+    throw new SwitchyardError("model name must be a non-empty single-line string");
+  }
+
+  const next = agent.setModel(raw, model);
+  const sessions = countAgentSessions(agent, await listRunningProcesses());
+  await writeFileSafely({ home, targetPath: path, content: next });
+
+  console.log(`${pc.bold(agent.name)}: ${pc.green(model)}`);
+  if (sessions > 0) {
+    console.log(
+      pc.yellow(`${sessions} running ${sessions === 1 ? "session keeps" : "sessions keep"} the old model until restarted`),
+    );
+  }
+}
 
 /**
  * Turn what the user typed into one model name:

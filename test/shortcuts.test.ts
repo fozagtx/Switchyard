@@ -229,3 +229,27 @@ test("sw w is the watch command and defaults to a one-second refresh", async () 
   assert.notEqual(res.status, 0);
   assert.match(res.stderr, /invalid --interval/);
 });
+
+test("sw b changes both agents to the same short model name", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installClaude(home);
+  await installOpencode(home);
+
+  const res = runCli(["b", "qwen"], { home, env: quiet });
+  assert.equal(res.status, 0, res.stderr);
+  assert.equal(JSON.parse(await readFile(claudePath(home), "utf8")).model, "qwen");
+  assert.equal(JSON.parse(await readFile(opencodePath(home), "utf8")).model, "venice/qwen3-coder");
+});
+
+test("sw b accepts a different model for Claude Code and OpenCode", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installClaude(home);
+  await installOpencode(home);
+
+  const res = runCli(["b", "sonnet", "qwen"], { home, env: quiet });
+  assert.equal(res.status, 0, res.stderr);
+  assert.equal(JSON.parse(await readFile(claudePath(home), "utf8")).model, "sonnet");
+  assert.equal(JSON.parse(await readFile(opencodePath(home), "utf8")).model, "venice/qwen3-coder");
+});
