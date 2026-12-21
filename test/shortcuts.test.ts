@@ -159,3 +159,17 @@ test("sw setup skips an agent that is not installed", async (t) => {
   assert.equal(res.status, 0, res.stderr);
   await assert.rejects(readFile(join(home, ".config", "opencode", "commands", "sw.md"), "utf8"));
 });
+
+test("a number as the model picks that entry from the full list, so /sw oc 2 works inside an agent", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installOpencode(home);
+
+  const res = runCli(["oc", "2"], { home, env: quiet });
+  assert.equal(res.status, 0, res.stderr);
+  assert.equal(JSON.parse(await readFile(opencodePath(home), "utf8")).model, "venice/qwen3-coder");
+
+  const out = runCli(["oc", "9"], { home, env: quiet });
+  assert.notEqual(out.status, 0);
+  assert.match(out.stderr, /out of range \(1-2\)/);
+});

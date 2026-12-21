@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import type { Agent, AgentRead } from "../agent-types.ts";
+import { SLASH_COMMAND_MARKER, type Agent, type AgentRead } from "../agent-types.ts";
 import { setTopLevelString } from "../json-edit.ts";
 
 /**
@@ -10,7 +10,25 @@ import { setTopLevelString } from "../json-edit.ts";
  */
 export const agent: Agent = {
   name: "opencode",
+  aliases: ["oc"],
   processNames: ["opencode"],
+
+  slashCommandPath(home: string): string {
+    return join(home, ".config", "opencode", "commands", "sw.md");
+  },
+
+  slashCommandText(): string {
+    return [
+      "---",
+      "description: Show or switch the model of every coding agent (Switchyard)",
+      "---",
+      SLASH_COMMAND_MARKER,
+      "!`sw $ARGUMENTS`",
+      "",
+      "Show the output above to the user exactly as printed. Run nothing else.",
+      "",
+    ].join("\n");
+  },
 
   configPath(home: string): string {
     return join(home, ".config", "opencode", "opencode.json");

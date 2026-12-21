@@ -19,6 +19,8 @@ export interface AgentRead {
 export interface Agent {
   /** Command name, e.g. "claude". */
   name: string;
+  /** Short names that also select this agent, e.g. "cc". */
+  aliases: string[];
   /** Process names that mean this agent is running. */
   processNames: string[];
   /** Absolute path to this agent's config file for a given home directory. */
@@ -36,4 +38,11 @@ export interface Agent {
    * Returns [] when the config cannot be read.
    */
   listModels(raw: string): string[];
+  /** Where `sw setup` installs this agent's /sw slash command. */
+  slashCommandPath(home: string): string;
+  /** Contents of this agent's /sw slash command file. */
+  slashCommandText(): string;
 }
+
+/** Marker written into every slash command file `sw setup` installs. */
+export const SLASH_COMMAND_MARKER = "<!-- installed by switchyard: sw setup -->";

@@ -21,7 +21,27 @@ export async function loadAgents(): Promise<Agent[]> {
   return agents;
 }
 
+/**
+ * Find an agent by its name, one of its aliases ("cc", "oc"), or a prefix of
+ * its name that matches exactly one agent ("o" for opencode).
+ */
 export async function findAgent(name: string): Promise<{ agent: Agent | null; agents: Agent[] }> {
   const agents = await loadAgents();
-  return { agent: agents.find((a) => a.name === name) ?? null, agents };
+  return { agent: resolveAgent(agents, name), agents };
+}
+
+export function resolveAgent(agents: Agent[], input: string): Agent | null {
+  const key = input.toLowerCase();
+  if (key.length === 0) return null;
+  const exact = agents.find((a) => a.name === key || a.aliases.includes(key));
+  if (exact) return exact;
+  const byPrefix = agents.filter((a) => a.name.startsWith(key));
+  return byPrefix.length === 1 ? byPrefix[0] : null;
+}
+
+/** "claude (cc), opencode (oc)" for error messages. */
+export function describeAgents(agents: Agent[]): string {
+  return agents
+    .map((a) => (a.aliases.length > 0 ? `${a.name} (${a.aliases[0]})` : a.name))
+    .join(", ");
 }

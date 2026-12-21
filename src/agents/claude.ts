@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import type { Agent, AgentRead } from "../agent-types.ts";
+import { SLASH_COMMAND_MARKER, type Agent, type AgentRead } from "../agent-types.ts";
 import { setTopLevelString } from "../json-edit.ts";
 import { hasNexusSnapshot } from "../nexus.ts";
 
@@ -12,7 +12,28 @@ import { hasNexusSnapshot } from "../nexus.ts";
  */
 export const agent: Agent = {
   name: "claude",
+  aliases: ["cc", "claude-code"],
   processNames: ["claude"],
+
+  slashCommandPath(home: string): string {
+    return join(home, ".claude", "commands", "sw.md");
+  },
+
+  slashCommandText(): string {
+    return [
+      "---",
+      "description: Show or switch the model of every coding agent (Switchyard)",
+      'argument-hint: "[agent] [model]"',
+      "allowed-tools: Bash(sw *)",
+      "disable-model-invocation: true",
+      "---",
+      SLASH_COMMAND_MARKER,
+      "!`sw $ARGUMENTS`",
+      "",
+      "Show the output above to the user exactly as printed. Run nothing else.",
+      "",
+    ].join("\n");
+  },
 
   configPath(home: string): string {
     return join(home, ".claude", "settings.json");

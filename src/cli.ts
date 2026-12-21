@@ -1,11 +1,11 @@
 #!/usr/bin/env -S npx tsx
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { createInterface } from "node:readline/promises";
+import { createInterface } from "node:readline";
 import { Command } from "commander";
 
-import type { Agent } from "./agent-types.ts";
-import { findAgent, loadAgents } from "./agents.ts";
+import { SLASH_COMMAND_MARKER, type Agent } from "./agent-types.ts";
+import { describeAgents, findAgent, loadAgents, resolveAgent } from "./agents.ts";
 import {
   NotInstalledError,
   SnapshotNotFoundError,
@@ -14,7 +14,7 @@ import {
 } from "./errors.ts";
 import { isAgentRunning, listRunningProcessNames } from "./running.ts";
 import { installSignalCleanup, writeFileSafely } from "./safe-write.ts";
-import { createSnapshot, restoreFromNexus, restoreSnapshot } from "./snapshots.ts";
+import { createSnapshot, latestSnapshotId, restoreFromNexus, restoreSnapshot } from "./snapshots.ts";
 import { collectStatus, renderStatus } from "./status.ts";
 
 function homeDir(): string {
@@ -27,7 +27,16 @@ program
   .name("sw")
   .description("See and switch the model behind every agent swarm.")
   .version("0.1.0")
-  .showHelpAfterError();
+  .showHelpAfterError()
+  .addHelpText(
+    "after",
+    `
+Short forms:
+  sw                      same as sw status
+  sw <agent> [model]      same as sw use <agent> [model]
+  agents                  claude (cc), opencode (oc), or any unique prefix
+  model                   full name, part of a name, or a number from the list`,
+  );
 
 program
   .command("status")
@@ -36,8 +45,7 @@ program
     await run(async () => {
       const home = homeDir();
       const agents = await loadAgents();
-      const rows = await collectStatus(home, agents);
-      console.log(renderStatus(rows));
+      console.log(renderStatus(await collectStatus(home, agents)));
     });
   });
 
@@ -69,17 +77,15 @@ program
 
 program
   .command("use")
-  .description("write the model into an agent's config file, behind a lock (omit <model> to pick from a list)")
-  .argument("<agent>", "agent name (claude, opencode)")
-  .argument("[model]", "model name to write; omit to choose from models in the agent's config")
+  .description("write a model into an agent's config, behind a lock")
+  .argument("<agent>", "claude (cc), opencode (oc), or a unique prefix")
+  .argument("[model]", "full name, part of a name, or a number; omit to pick from a list")
   .action(async (agentName: string, modelArg: string | undefined) => {
     await run(async () => {
       const home = homeDir();
       const { agent, agents } = await findAgent(agentName);
       if (!agent) {
-        throw new UnknownAgentError(
-          `unknown agent "${agentName}". Known agents: ${agents.map((a) => a.name).join(", ")}`,
-        );
+        throw new UnknownAgentError(`unknown agent "${agentName}". Known agents: ${describeAgents(agents)}`);
       }
 
       const path = agent.configPath(home);
@@ -93,7 +99,7 @@ program
         throw err;
       }
 
-      const model = modelArg ?? (await pickModel(agent, raw, path));
+      const model = await resolveModel(agent, raw, path, modelArg);
       if (model.trim().length === 0 || /[\u0000-\u001f\u007f]/.test(model)) {
         throw new SwitchyardError("model name must be a non-empty single-line string");
       }
@@ -102,8 +108,7 @@ program
       // the file is not a layout Switchyard knows.
       const next = agent.setModel(raw, model);
 
-      const runningNames = await listRunningProcessNames();
-      const live = isAgentRunning(agent, runningNames);
+      const live = isAgentRunning(agent, await listRunningProcessNames());
 
       await writeFileSafely({ home, targetPath: path, content: next });
 
@@ -122,8 +127,7 @@ program
   .action(async () => {
     await run(async () => {
       const home = homeDir();
-      const agents = await loadAgents();
-      const result = await createSnapshot(home, agents);
+      const result = await createSnapshot(home, await loadAgents());
       const what = result.agents.length > 0 ? result.agents.join(", ") : "no agent configs found";
       console.log(`Snapshot ${result.id} saved (${what}) at ${result.dir}`);
     });
@@ -131,19 +135,22 @@ program
 
 program
   .command("restore")
-  .description("write a snapshot's configs back (a Switchyard id, or 'nexus' / 'nexus:<agent>')")
-  .argument("<id>", "snapshot id, or 'nexus' to restore from Nexus's snapshot under ~/.nexus/")
-  .action(async (id: string) => {
+  .description("write a snapshot's configs back: latest by default, an id, or 'nexus' / 'nexus:<agent>'")
+  .argument("[id]", "snapshot id; omit for the latest; 'nexus' restores from ~/.nexus/")
+  .action(async (idArg: string | undefined) => {
     await run(async () => {
       const home = homeDir();
       const agents = await loadAgents();
 
-      if (id === "nexus" || id.startsWith("nexus:")) {
-        const only = id.startsWith("nexus:") ? id.slice("nexus:".length) : undefined;
-        if (only && !agents.some((a) => a.name === only)) {
-          throw new UnknownAgentError(
-            `unknown agent "${only}". Known agents: ${agents.map((a) => a.name).join(", ")}`,
-          );
+      if (idArg === "nexus" || idArg?.startsWith("nexus:")) {
+        const onlyInput = idArg.startsWith("nexus:") ? idArg.slice("nexus:".length) : undefined;
+        let only: string | undefined;
+        if (onlyInput !== undefined) {
+          const agent = resolveAgent(agents, onlyInput);
+          if (!agent) {
+            throw new UnknownAgentError(`unknown agent "${onlyInput}". Known agents: ${describeAgents(agents)}`);
+          }
+          only = agent.name;
         }
         const result = await restoreFromNexus(home, agents, only);
         if (result.restored.length === 0) {
@@ -156,6 +163,10 @@ program
         return;
       }
 
+      const id = idArg ?? (await latestSnapshotId(home));
+      if (!id) {
+        throw new SnapshotNotFoundError("no snapshots yet; run sw snapshot first");
+      }
       const result = await restoreSnapshot(home, id, agents);
       if (result.restored.length === 0) {
         throw new SwitchyardError(`snapshot ${id} contains no configs for known agents`);
@@ -164,43 +175,119 @@ program
     });
   });
 
-/** Interactive picker used when `use <agent>` is given without a model. */
-async function pickModel(agent: Agent, raw: string, path: string): Promise<string> {
-  const choices = agent.listModels(raw);
-  if (choices.length === 0) {
-    throw new SwitchyardError(
-      `no model given and no models found in ${path}; use: sw use ${agent.name} <model>`,
-    );
-  }
-  let current: string | null = null;
-  try {
-    const parsed = JSON.parse(raw) as { model?: unknown };
-    current = typeof parsed.model === "string" ? parsed.model : null;
-  } catch {
-    current = null;
-  }
+program
+  .command("setup")
+  .description("install a /sw slash command into each installed agent")
+  .action(async () => {
+    await run(async () => {
+      const home = homeDir();
+      const refused: string[] = [];
+      for (const agent of await loadAgents()) {
+        if (!(await agent.read(home)).installed) {
+          console.log(`${agent.name}: not installed, skipped`);
+          continue;
+        }
+        const path = agent.slashCommandPath(home);
+        const text = agent.slashCommandText();
+        let existing: string | null = null;
+        try {
+          existing = await readFile(path, "utf8");
+        } catch {
+          existing = null;
+        }
+        if (existing !== null && !existing.includes(SLASH_COMMAND_MARKER)) {
+          refused.push(path);
+          continue;
+        }
+        if (existing !== text) {
+          await writeFileSafely({ home, targetPath: path, content: text, mode: 0o644 });
+        }
+        console.log(`${agent.name}: /sw installed at ${path}`);
+      }
+      if (refused.length > 0) {
+        throw new SwitchyardError(
+          `left ${refused.join(", ")} unchanged because Switchyard did not write it; move it aside and run sw setup again`,
+        );
+      }
+    });
+  });
 
+/**
+ * Turn what the user typed into one model name:
+ *   no model      -> pick from every model the config mentions
+ *   a number      -> that entry in the full list
+ *   exact name    -> that name
+ *   part of names -> the one match, or a numbered list of the matches
+ *   no match      -> the text as typed, for models the config does not list
+ */
+async function resolveModel(agent: Agent, raw: string, path: string, input: string | undefined): Promise<string> {
+  const choices = agent.listModels(raw);
+  const current = currentModel(raw);
+
+  if (input === undefined) {
+    if (choices.length === 0) {
+      throw new SwitchyardError(`no models found in ${path}; run sw ${agent.name} <model>`);
+    }
+    return pick(agent, choices, current);
+  }
+  if (/^\d+$/.test(input) && !choices.includes(input)) {
+    return byNumber(input, choices);
+  }
+  if (choices.includes(input)) return input;
+
+  const needle = input.toLowerCase();
+  const matches = choices.filter((m) => m.toLowerCase().includes(needle));
+  if (matches.length === 1) return matches[0];
+  if (matches.length > 1) return pick(agent, matches, current);
+  return input;
+}
+
+async function pick(agent: Agent, choices: string[], current: string | null): Promise<string> {
   console.log(`Models for ${agent.name}:`);
   choices.forEach((m, i) => {
     console.log(`  ${i + 1}) ${m}${m === current ? "  (current)" : ""}`);
   });
+  const answer = (await ask("Pick a number or type a model name: "))?.trim() ?? "";
+  if (answer.length === 0) {
+    throw new SwitchyardError("no model selected; nothing was written");
+  }
+  return /^\d+$/.test(answer) ? byNumber(answer, choices) : answer;
+}
 
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
-  let answer: string;
+function byNumber(answer: string, choices: string[]): string {
+  const index = Number.parseInt(answer, 10) - 1;
+  if (index < 0 || index >= choices.length) {
+    throw new SwitchyardError(`selection ${answer} is out of range (1-${choices.length}); nothing was written`);
+  }
+  return choices[index];
+}
+
+/** Read one line from stdin. Resolves null when stdin closes with no answer. */
+function ask(prompt: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const rl = createInterface({ input: process.stdin, output: process.stdout });
+    let answered = false;
+    rl.on("close", () => {
+      if (!answered) {
+        process.stdout.write("\n");
+        resolve(null);
+      }
+    });
+    rl.question(prompt, (answer) => {
+      answered = true;
+      rl.close();
+      resolve(answer);
+    });
+  });
+}
+
+function currentModel(raw: string): string | null {
   try {
-    answer = (await rl.question("Pick a number or type a model name: ")).trim();
-  } finally {
-    rl.close();
+    const parsed = JSON.parse(raw) as { model?: unknown };
+    return typeof parsed.model === "string" ? parsed.model : null;
+  } catch {
+    return null;
   }
-  if (answer.length === 0) throw new SwitchyardError("no model selected; nothing was written");
-  if (/^\d+$/.test(answer)) {
-    const index = Number.parseInt(answer, 10) - 1;
-    if (index < 0 || index >= choices.length) {
-      throw new SwitchyardError(`selection ${answer} is out of range (1-${choices.length}); nothing was written`);
-    }
-    return choices[index];
-  }
-  return answer;
 }
 
 function sleep(ms: number): Promise<void> {
@@ -212,15 +299,24 @@ async function run(fn: () => Promise<void>): Promise<void> {
   try {
     await fn();
   } catch (err) {
-    if (err instanceof SwitchyardError) {
-      console.error(`sw: ${err.message}`);
-      process.exitCode = err.exitCode;
-    } else {
-      const message = err instanceof Error ? err.message : String(err);
-      console.error(`sw: ${message}`);
-      process.exitCode = 1;
-    }
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`sw: ${message}`);
+    process.exitCode = err instanceof SwitchyardError ? err.exitCode : 1;
   }
 }
 
-await program.parseAsync(process.argv);
+/**
+ * Short forms: `sw` alone is `sw status`, and `sw <agent> [model]` is
+ * `sw use <agent> [model]` when the first word names an agent.
+ */
+async function expandShortForms(argv: string[]): Promise<string[]> {
+  const [node, script, ...args] = argv;
+  if (args.length === 0) return [node, script, "status"];
+  const first = args[0];
+  const commands = new Set(program.commands.flatMap((c) => [c.name(), ...c.aliases()]).concat("help"));
+  if (first.startsWith("-") || commands.has(first)) return argv;
+  if (resolveAgent(await loadAgents(), first)) return [node, script, "use", ...args];
+  return argv;
+}
+
+await program.parseAsync(await expandShortForms(process.argv));

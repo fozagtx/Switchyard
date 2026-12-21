@@ -1,4 +1,4 @@
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { Agent } from "./agent-types.ts";
@@ -77,6 +77,29 @@ async function uniqueSnapshotId(root: string): Promise<string> {
     }
   }
   throw new SwitchyardError("could not allocate a snapshot id");
+}
+
+/** Id of the most recent Switchyard snapshot, or null when there are none. */
+export async function latestSnapshotId(home: string): Promise<string | null> {
+  let entries: string[];
+  try {
+    entries = await readdir(snapshotsDir(home));
+  } catch {
+    return null;
+  }
+  let latest: { id: string; createdAt: string } | null = null;
+  for (const id of entries) {
+    try {
+      const manifest = JSON.parse(await readFile(join(snapshotsDir(home), id, "manifest.json"), "utf8")) as Manifest;
+      const createdAt = typeof manifest.createdAt === "string" ? manifest.createdAt : "";
+      if (!latest || createdAt > latest.createdAt || (createdAt === latest.createdAt && id > latest.id)) {
+        latest = { id, createdAt };
+      }
+    } catch {
+      continue; // not a snapshot folder
+    }
+  }
+  return latest?.id ?? null;
 }
 
 export interface RestoreResult {
