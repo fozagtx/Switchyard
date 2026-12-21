@@ -18,11 +18,7 @@ It changes the default model that new sessions load. Running sessions keep their
 
 ## The problem
 
-This is for developers running several Claude Code and OpenCode sessions at once, often with subagents working alongside them.
-
-Each harness stores its default model in a different config file. Once work is running, the config alone cannot tell you which model produced a session's last response or how many subagents are active. You have to check each harness separately.
-
-That matters when a wrong model changes the cost, speed or quality of new work, or when a bad edit stops an agent from starting. It also matters when the config shows a new model while your running sessions still use the old one. Without a clear view and a restore point, a routine model change becomes guesswork across the whole swarm.
+For developers running agent swarms: see every model and session, avoid config mistakes, and undo changes.
 
 ## The solution
 
