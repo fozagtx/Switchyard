@@ -46,11 +46,10 @@ Editing those files by hand carries its own risk. A half-saved file breaks the a
 | 1. Check Node | `node --version` | `v22` or later. Install Node 22+ first if lower. |
 | 2. Clone | `git clone https://github.com/fozagtx/Switchyard && cd Switchyard` | The repo |
 | 3. Install | `npm ci` | Dependencies, no build step |
-| 4. Link | `npm link` | `switchyard` on your PATH |
-| 5. Short name (optional) | `echo 'alias sw=switchyard' >> ~/.zshrc && source ~/.zshrc` | `sw status` works |
-| 6. Check your agents | `switchyard status` | One row per agent with its model |
-| 7. Save a restore point | `switchyard snapshot` | A snapshot id to undo to |
-| 8. Change a model | `switchyard use opencode` | A numbered list of models; pick one |
+| 4. Link | `npm link` | The `sw` command on your PATH |
+| 5. Check your agents | `sw status` | One row per agent with its model |
+| 6. Save a restore point | `sw snapshot` | A snapshot id to undo to |
+| 7. Change a model | `sw use opencode` | A numbered list of models; pick one |
 
 Switchyard reads these files. An agent whose file is missing shows `not installed`.
 
@@ -65,13 +64,13 @@ To add an agent, add one module to `src/agents/`. Config layouts are in [docs/di
 
 | Command | What it does | Example |
 | :--- | :--- | :--- |
-| `status` | One table: agent, provider, model, key source, running, Nexus | `switchyard status` |
-| `watch` | Redraws the table every 2 seconds until Ctrl-C | `switchyard watch --interval 5000` |
-| `use <agent> <model>` | Writes the model into that agent's config | `switchyard use claude claude-sonnet-4-5-20250929` |
-| `use <agent>` | Lists models from that agent's config, pick by number | `switchyard use opencode` |
-| `snapshot` | Copies both configs to `~/.switchyard/snapshots/<id>/` | `switchyard snapshot` |
-| `restore <id>` | Writes a snapshot's configs back exactly | `switchyard restore 20261221T101500Z` |
-| `restore nexus` | Writes back the originals Nexus saved in `~/.nexus/` | `switchyard restore nexus:claude` |
+| `status` | One table: agent, provider, model, key source, running, Nexus | `sw status` |
+| `watch` | Redraws the table every 2 seconds until Ctrl-C | `sw watch --interval 5000` |
+| `use <agent> <model>` | Writes the model into that agent's config | `sw use claude opus` |
+| `use <agent>` | Lists models from that agent's config, pick by number | `sw use opencode` |
+| `snapshot` | Copies both configs to `~/.switchyard/snapshots/<id>/` | `sw snapshot` |
+| `restore <id>` | Writes a snapshot's configs back exactly | `sw restore 20261221T101500Z` |
+| `restore nexus` | Writes back the originals Nexus saved in `~/.nexus/` | `sw restore nexus:claude` |
 
 ## Safety
 
@@ -89,7 +88,7 @@ To add an agent, add one module to `src/agents/`. Config layouts are in [docs/di
 
 | You see | Do this |
 | :--- | :--- |
-| `command not found: switchyard` | Run `npm link` in the repo, or use `npm run switchyard -- status` |
+| `command not found: sw` | Run `npm link` in the repo, or use `npm run sw -- status` |
 | `not installed` | No config at the path above for that agent. Check the agent is installed and uses that path |
 | `unknown` in the model column | The config layout is unrecognised. Switchyard leaves it unchanged |
 | `another switchyard run holds the lock` | Wait for the other run to finish. A lock left by a dead process is cleared on the next run |
@@ -111,4 +110,4 @@ To add an agent, add one module to `src/agents/`. Config layouts are in [docs/di
 | :--- | :--- |
 | `npm test` | All tests with node:test |
 | `npm run typecheck` | TypeScript type check |
-| `npm run switchyard -- <command>` | The CLI without `npm link` |
+| `npm run sw -- <command>` | The CLI without `npm link` |

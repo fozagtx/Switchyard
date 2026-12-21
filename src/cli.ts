@@ -24,7 +24,7 @@ function homeDir(): string {
 const program = new Command();
 
 program
-  .name("switchyard")
+  .name("sw")
   .description("See which model every coding agent is pointed at, and change any of them safely.")
   .version("0.1.0")
   .showHelpAfterError();

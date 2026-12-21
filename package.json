@@ -8,12 +8,14 @@
     "node": ">=22"
   },
   "bin": {
+    "sw": "bin/switchyard.mjs",
     "switchyard": "bin/switchyard.mjs"
   },
   "scripts": {
     "switchyard": "tsx src/cli.ts",
     "test": "node --import tsx --test test/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "sw": "tsx src/cli.ts"
   },
   "dependencies": {
     "cli-table3": "^0.6.5",
