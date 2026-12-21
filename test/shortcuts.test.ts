@@ -1,0 +1,161 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+
+import {
+  cleanupHome,
+  makeHome,
+  installClaude,
+  installOpencode,
+  claudePath,
+  opencodePath,
+  runCli,
+  statusRow,
+  writeFileAt,
+} from "./helpers.ts";
+
+const quiet = { SWITCHYARD_TEST_PROCESSES: "" };
+
+test("sw with no command prints the status table", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installClaude(home);
+  await installOpencode(home);
+
+  const res = runCli([], { home, env: quiet });
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(statusRow(res.stdout, "claude"), /\bopus\b/);
+  assert.match(statusRow(res.stdout, "opencode"), /venice\/llama-3\.3-70b/);
+});
+
+test("sw <agent> <model> works without the word use", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installOpencode(home);
+
+  const res = runCli(["opencode", "venice/qwen3-coder"], { home, env: quiet });
+  assert.equal(res.status, 0, res.stderr);
+  assert.equal(JSON.parse(await readFile(opencodePath(home), "utf8")).model, "venice/qwen3-coder");
+});
+
+test("short agent names: cc is claude, oc is opencode, a unique prefix also works", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installClaude(home);
+  await installOpencode(home);
+
+  assert.equal(runCli(["use", "cc", "sonnet"], { home, env: quiet }).status, 0);
+  assert.equal(JSON.parse(await readFile(claudePath(home), "utf8")).model, "sonnet");
+
+  assert.equal(runCli(["oc", "venice/qwen3-coder"], { home, env: quiet }).status, 0);
+  assert.equal(JSON.parse(await readFile(opencodePath(home), "utf8")).model, "venice/qwen3-coder");
+
+  assert.equal(runCli(["o", "venice/llama-3.3-70b"], { home, env: quiet }).status, 0);
+  assert.equal(JSON.parse(await readFile(opencodePath(home), "utf8")).model, "venice/llama-3.3-70b");
+});
+
+test("a partial model name that matches one known model writes that model", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  const before = await installOpencode(home);
+
+  const res = runCli(["oc", "qwen"], { home, env: quiet });
+  assert.equal(res.status, 0, res.stderr);
+  const after = await readFile(opencodePath(home), "utf8");
+  assert.equal(after, before.replace('"model": "venice/llama-3.3-70b"', '"model": "venice/qwen3-coder"'));
+});
+
+test("a partial model name that matches several models lists only those and takes a number", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installOpencode(home);
+
+  const res = runCli(["oc", "venice"], { home, env: quiet, input: "2\n" });
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stdout, /1\) venice\/llama-3\.3-70b/);
+  assert.match(res.stdout, /2\) venice\/qwen3-coder/);
+  assert.equal(JSON.parse(await readFile(opencodePath(home), "utf8")).model, "venice/qwen3-coder");
+});
+
+test("the picker exits cleanly with no input and writes nothing", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  const before = await installOpencode(home);
+
+  const res = runCli(["oc"], { home, env: quiet, input: "", timeoutMs: 10_000 });
+  assert.notEqual(res.status, 0, "no selection must exit non-zero");
+  assert.notEqual(res.status, null, "the picker must not hang waiting for input");
+  assert.match(res.stderr, /no model selected/);
+  assert.equal(await readFile(opencodePath(home), "utf8"), before);
+});
+
+test("sw restore with no id restores the latest snapshot", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  const claudeBefore = await installClaude(home);
+  const opencodeBefore = await installOpencode(home);
+
+  assert.equal(runCli(["snapshot"], { home }).status, 0);
+  assert.equal(runCli(["cc", "sonnet"], { home, env: quiet }).status, 0);
+  assert.equal(runCli(["oc", "qwen"], { home, env: quiet }).status, 0);
+
+  const res = runCli(["restore"], { home });
+  assert.equal(res.status, 0, res.stderr);
+  assert.equal(await readFile(claudePath(home), "utf8"), claudeBefore);
+  assert.equal(await readFile(opencodePath(home), "utf8"), opencodeBefore);
+});
+
+test("sw restore with no id and no snapshots says so", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installClaude(home);
+
+  const res = runCli(["restore"], { home });
+  assert.notEqual(res.status, 0);
+  assert.match(res.stderr, /no snapshots/i);
+});
+
+test("sw setup installs a /sw command for each installed agent", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installClaude(home);
+  await installOpencode(home);
+
+  const res = runCli(["setup"], { home });
+  assert.equal(res.status, 0, res.stderr);
+
+  const claudeCmd = await readFile(join(home, ".claude", "commands", "sw.md"), "utf8");
+  const opencodeCmd = await readFile(join(home, ".config", "opencode", "commands", "sw.md"), "utf8");
+  for (const text of [claudeCmd, opencodeCmd]) {
+    assert.match(text, /!`sw \$ARGUMENTS`/, "the command must run sw with the typed arguments");
+  }
+  assert.match(claudeCmd, /allowed-tools: Bash\(sw \*\)/);
+
+  // Running setup again leaves the same files.
+  assert.equal(runCli(["setup"], { home }).status, 0);
+  assert.equal(await readFile(join(home, ".claude", "commands", "sw.md"), "utf8"), claudeCmd);
+});
+
+test("sw setup leaves an existing sw.md it did not write untouched", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installClaude(home);
+  const mine = "my own sw command\n";
+  await writeFileAt(join(home, ".claude", "commands", "sw.md"), mine);
+
+  const res = runCli(["setup"], { home });
+  assert.notEqual(res.status, 0);
+  assert.match(res.stderr, /sw\.md/);
+  assert.equal(await readFile(join(home, ".claude", "commands", "sw.md"), "utf8"), mine);
+});
+
+test("sw setup skips an agent that is not installed", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installClaude(home);
+
+  const res = runCli(["setup"], { home });
+  assert.equal(res.status, 0, res.stderr);
+  await assert.rejects(readFile(join(home, ".config", "opencode", "commands", "sw.md"), "utf8"));
+});
