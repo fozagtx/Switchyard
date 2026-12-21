@@ -122,3 +122,25 @@ test("a live process is still listed when the agent has no config file", async (
 function statusRowForSummary(stdout: string): string {
   return stdout.split("\n").find((l) => /│\s*claude\s*│/.test(l) && !/│\s*claude\s*│\s*\d+\s*│/.test(l)) ?? "";
 }
+
+test("OpenCode sessions with time_suspended set are still inspected while busy", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installOpencode(home);
+  const dataDir = join(home, ".local", "share", "opencode");
+  await mkdir(dataDir, { recursive: true });
+  const db = new DatabaseSync(join(dataDir, "opencode.db"));
+  db.exec(`create table session_v2 (id text, parent_id text, directory text, agent text, model text,
+    time_busy integer, time_idle integer, time_updated integer, time_archived integer, time_suspended integer)`);
+  db.prepare("insert into session_v2 values (?, null, '/w', 'build', ?, 500, null, 500, null, 500)")
+    .run("ses_live", JSON.stringify({ id: "glm-5", providerID: "venice" }));
+  db.prepare("insert into session_v2 values (?, ?, '/w', 'explore', ?, 600, null, 600, null, 600)")
+    .run("ses_child", "ses_live", JSON.stringify({ id: "glm-5", providerID: "venice" }));
+  db.close();
+
+  const res = runCli([], { home, env: { SWITCHYARD_TEST_PROCESSES: "opencode:10:1:/w" } });
+  assert.equal(res.status, 0, res.stderr);
+  const row = sessionRow(res.stdout, "opencode", 10);
+  assert.match(row, /busy/);
+  assert.match(row, /1 running \/ 1/);
+});

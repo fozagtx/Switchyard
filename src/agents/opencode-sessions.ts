@@ -47,7 +47,7 @@ export async function opencodeSessions(home: string, processes: RunningProcess[]
     const db = new DatabaseSync(dbPath, { readOnly: true });
     try {
       rows = db
-        .prepare("select id, parent_id, directory, model, time_busy, time_idle, time_updated from session_v2 where time_archived is null and time_suspended is null")
+        .prepare("select id, parent_id, directory, model, time_busy, time_idle, time_updated from session_v2")
         .all() as unknown as Row[];
     } finally {
       db.close();

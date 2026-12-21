@@ -59,7 +59,7 @@ To add the experimental `/sw` command to installed agents, run `sw setup`, then 
 | Step | Run | Expected result |
 | :--- | :--- | :--- |
 | 1. Verify the build | `npm run typecheck` | No TypeScript errors |
-| 2. Run the tests | `npm test` | 36 tests pass; every write uses a temporary home |
+| 2. Run the tests | `npm test` | 37 tests pass; every write uses a temporary home |
 | 3. Inspect your swarm | `sw` | One summary row per agent, then one row per live session |
 | 4. Watch live work | `sw watch` | Tables refresh every 2 seconds; Ctrl-C exits |
 | 5. See available models | `sw cc` or `sw oc` | Numbered models already named in that agent's config |
@@ -154,7 +154,7 @@ A missing file shows `not installed`. To add another agent, add one module to `s
 | Install | `npm ci` and an isolated `npm link` passed |
 | CLI startup | Linked `sw --help` and `sw` ran successfully |
 | Typecheck | Passed |
-| Tests | 36 passed, 0 failed |
+| Tests | 37 passed, 0 failed |
 | Real demo | 10 live sessions, real work, real subagent records |
 | `/sw` | Command files installed and visible in OpenCode; full TUI execution is not verified |
 
