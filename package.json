@@ -1,7 +1,7 @@
 {
   "name": "switchyard",
   "version": "0.1.0",
-  "description": "See and switch the model behind every agent swarm.",
+  "description": "See and switch the model behind every agent swarm, without breaking context or spilling sessions.",
   "private": true,
   "type": "module",
   "engines": {
