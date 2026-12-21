@@ -59,7 +59,7 @@ To add the experimental `/sw` command to installed agents, run `sw setup`, then 
 | Step | Run | Expected result |
 | :--- | :--- | :--- |
 | 1. Verify the build | `npm run typecheck` | No TypeScript errors |
-| 2. Run the tests | `npm test` | 40 tests pass; every write uses a temporary home |
+| 2. Run the tests | `npm test` | 42 tests pass; every write uses a temporary home |
 | 3. Inspect your swarm | `sw` | One summary row per agent, then one row per live session |
 | 4. Watch live work | `sw w` | Tables refresh every second; Ctrl-C exits |
 | 5. See available models | `sw cc` or `sw oc` | Numbered models already named in that agent's config |
@@ -80,8 +80,9 @@ The recording shows 10 real sessions doing read-only work, including live subage
 | `sw cc opus` | Switch Claude Code to `opus` |
 | `sw cc kimi` | Use the one model matching `kimi`, or list the matches |
 | `sw oc 3` | Switch OpenCode to number 3 from its list |
+| `sw b` | Pick Claude Code by number, then reuse it for OpenCode or pick separately |
 | `sw b opus` | Change both agents using the model name `opus` |
-| `sw b opus glm-5p3-flash-ultrafast` | Claude Code gets the first model, OpenCode gets the second |
+| `sw b <claude-model> <opencode-model>` | Give each agent a different model without opening the picker |
 | `sw snapshot` | Save every readable installed config and print its snapshot id |
 | `sw restore` | Restore the latest snapshot |
 | `sw restore <id>` | Restore a specific snapshot |
@@ -156,7 +157,7 @@ A missing file shows `not installed`. To add another agent, add one module to `s
 | Install | `npm ci` and an isolated `npm link` passed |
 | CLI startup | Linked `sw --help` and `sw` ran successfully |
 | Typecheck | Passed |
-| Tests | 40 passed, 0 failed |
+| Tests | 42 passed, 0 failed |
 | Real demo | 10 live sessions, real work, real subagent records |
 | `/sw` | Command files installed and visible in OpenCode; full TUI execution is not verified |
 

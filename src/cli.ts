@@ -88,14 +88,22 @@ program
 program
   .command("both")
   .alias("b")
-  .description("change Claude Code and OpenCode in one command")
-  .argument("<claude-model>", "Claude Code model or unique fragment")
+  .description("change Claude Code and OpenCode in one command; omit models to pick")
+  .argument("[claude-model]", "Claude Code model or unique fragment; omit to pick")
   .argument("[opencode-model]", "OpenCode model; omit to use the same input for both")
-  .action(async (claudeModel: string, opencodeModel: string | undefined) => {
+  .action(async (claudeModel: string | undefined, opencodeModel: string | undefined) => {
     await run(async () => {
       const home = homeDir();
-      await changeAgent(home, "claude", claudeModel);
-      await changeAgent(home, "opencode", opencodeModel ?? claudeModel);
+      const claude = await prepareChange(home, "claude", claudeModel);
+      let opencodeInput = opencodeModel ?? claudeModel;
+      if (claudeModel === undefined && opencodeModel === undefined) {
+        const same = (await ask(pc.bold("same for OpenCode? [Y/n] ")))?.trim().toLowerCase();
+        if (same === null) throw new SwitchyardError("no model selected; nothing was written");
+        opencodeInput = same === "" || same === "y" || same === "yes" ? claude.model : undefined;
+      }
+      const opencode = await prepareChange(home, "opencode", opencodeInput);
+      await writeChange(home, claude);
+      await writeChange(home, opencode);
     });
   });
 
@@ -186,7 +194,15 @@ program
     });
   });
 
-async function changeAgent(home: string, agentName: string, modelArg: string | undefined): Promise<void> {
+interface PendingChange {
+  agent: Agent;
+  path: string;
+  next: string;
+  model: string;
+  sessions: number;
+}
+
+async function prepareChange(home: string, agentName: string, modelArg: string | undefined): Promise<PendingChange> {
   const { agent, agents } = await findAgent(agentName);
   if (!agent) {
     throw new UnknownAgentError(`unknown agent "${agentName}". Known agents: ${describeAgents(agents)}`);
@@ -208,16 +224,29 @@ async function changeAgent(home: string, agentName: string, modelArg: string | u
     throw new SwitchyardError("model name must be a non-empty single-line string");
   }
 
-  const next = agent.setModel(raw, model);
-  const sessions = countAgentSessions(agent, await listRunningProcesses());
-  await writeFileSafely({ home, targetPath: path, content: next });
+  return {
+    agent,
+    path,
+    next: agent.setModel(raw, model),
+    model,
+    sessions: countAgentSessions(agent, await listRunningProcesses()),
+  };
+}
 
-  console.log(`${pc.bold(agent.name)}: ${pc.green(model)}`);
-  if (sessions > 0) {
+async function writeChange(home: string, change: PendingChange): Promise<void> {
+  await writeFileSafely({ home, targetPath: change.path, content: change.next });
+  console.log(`${pc.bold(change.agent.name)}: ${pc.green(change.model)}`);
+  if (change.sessions > 0) {
     console.log(
-      pc.yellow(`${sessions} running ${sessions === 1 ? "session keeps" : "sessions keep"} the old model until restarted`),
+      pc.yellow(
+        `${change.sessions} running ${change.sessions === 1 ? "session keeps" : "sessions keep"} the old model until restarted`,
+      ),
     );
   }
+}
+
+async function changeAgent(home: string, agentName: string, modelArg: string | undefined): Promise<void> {
+  await writeChange(home, await prepareChange(home, agentName, modelArg));
 }
 
 /**
@@ -270,23 +299,44 @@ function byNumber(answer: string, choices: string[]): string {
   return choices[index];
 }
 
-/** Read one line from stdin. Resolves null when stdin closes with no answer. */
-function ask(prompt: string): Promise<string | null> {
+let promptReader: ReturnType<typeof createInterface> | undefined;
+let pipedAnswers: Promise<string[]> | undefined;
+
+/** Read one line. Piped input is queued so EOF cannot erase later answers. */
+async function ask(prompt: string): Promise<string | null> {
+  if (!process.stdin.isTTY) {
+    process.stdout.write(prompt);
+    pipedAnswers ??= (async () => {
+      let text = "";
+      process.stdin.setEncoding("utf8");
+      for await (const chunk of process.stdin) text += chunk;
+      return text.split(/\r?\n/);
+    })();
+    const answer = (await pipedAnswers).shift();
+    process.stdout.write(`${answer ?? ""}\n`);
+    return answer ?? null;
+  }
+
+  if (!promptReader) {
+    promptReader = createInterface({ input: process.stdin, output: process.stdout });
+  }
+  const reader = promptReader;
   return new Promise((resolve) => {
-    const rl = createInterface({ input: process.stdin, output: process.stdout });
-    let answered = false;
-    rl.on("close", () => {
-      if (!answered) {
-        process.stdout.write("\n");
-        resolve(null);
-      }
-    });
-    rl.question(prompt, (answer) => {
-      answered = true;
-      rl.close();
+    const onClose = () => {
+      process.stdout.write("\n");
+      resolve(null);
+    };
+    reader.once("close", onClose);
+    reader.question(prompt, (answer) => {
+      reader.off("close", onClose);
       resolve(answer);
     });
   });
+}
+
+function closePromptReader(): void {
+  promptReader?.close();
+  promptReader = undefined;
 }
 
 function currentModel(raw: string): string | null {
@@ -310,6 +360,8 @@ async function run(fn: () => Promise<void>): Promise<void> {
     const message = err instanceof Error ? err.message : String(err);
     console.error(`${pc.red("sw:")} ${message}`);
     process.exitCode = err instanceof SwitchyardError ? err.exitCode : 1;
+  } finally {
+    closePromptReader();
   }
 }
 

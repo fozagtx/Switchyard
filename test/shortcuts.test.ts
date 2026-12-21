@@ -253,3 +253,28 @@ test("sw b accepts a different model for Claude Code and OpenCode", async (t) =>
   assert.equal(JSON.parse(await readFile(claudePath(home), "utf8")).model, "sonnet");
   assert.equal(JSON.parse(await readFile(opencodePath(home), "utf8")).model, "venice/qwen3-coder");
 });
+
+test("sw b with no arguments picks Claude Code then reuses its model for OpenCode", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installClaude(home);
+  await installOpencode(home);
+
+  const res = runCli(["b"], { home, env: quiet, input: "1\n\n" });
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stdout, /same for OpenCode\?/i);
+  assert.equal(JSON.parse(await readFile(claudePath(home), "utf8")).model, "opus");
+  assert.equal(JSON.parse(await readFile(opencodePath(home), "utf8")).model, "opus");
+});
+
+test("sw b can open a separate OpenCode picker", async (t) => {
+  const home = await makeHome();
+  t.after(() => cleanupHome(home));
+  await installClaude(home);
+  await installOpencode(home);
+
+  const res = runCli(["b"], { home, env: quiet, input: "1\nn\n2\n" });
+  assert.equal(res.status, 0, res.stderr);
+  assert.equal(JSON.parse(await readFile(claudePath(home), "utf8")).model, "opus");
+  assert.equal(JSON.parse(await readFile(opencodePath(home), "utf8")).model, "venice/qwen3-coder");
+});
