@@ -50,6 +50,10 @@ sw
 
 To add the experimental `/sw` command to installed agents, run `sw setup`, then restart those agents.
 
+![Clone, install, link, test, and run Switchyard](assets/setup.gif)
+
+[Watch the setup recording as video](assets/setup.mp4)
+
 ## Judge checklist
 
 | Step | Run | Expected result |
