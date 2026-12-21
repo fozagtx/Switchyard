@@ -26,7 +26,7 @@ const program = new Command();
 
 program
   .name("sw")
-  .description("See and switch the model behind every agent swarm, without breaking context or spilling sessions.")
+  .description("See and switch expensive models behind every agent swarm, without breaking context or spilling sessions.")
   .version("0.1.0")
   .showHelpAfterError()
   .addHelpText(

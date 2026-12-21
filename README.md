@@ -2,7 +2,7 @@
 
 # Switchyard
 
-**See and switch the model behind every agent swarm, without breaking context or spilling sessions.**
+**See and switch expensive models behind every agent swarm, without breaking context or spilling sessions.**
 
 Switchyard reads Claude Code and OpenCode side by side and shows which model each one uses, where its key is stored, every live session, and its subagent count. One command changes the model in either config, behind a lock.
 
