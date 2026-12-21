@@ -4,11 +4,11 @@
 
 **See and switch expensive models behind every agent swarm, without breaking context or spilling sessions.**
 
-Switchyard reads Claude Code and OpenCode side by side and shows which model each one uses, where its key is stored, every live session, and its subagent count. One command changes the model in either config, behind a lock.
+Switchyard shows Claude Code and OpenCode side by side: configured models, key locations, live sessions, busy or idle state, last observed models, and subagent counts. Short commands change the default model behind a lock, with snapshots for recovery.
 
-It changes the default model that new sessions load. Running sessions keep their loaded model until restarted. Switchyard does not spawn agents or assign their work.
+Running sessions keep their loaded model until restarted. Switchyard does not spawn agents or assign their work.
 
-[Get started](#get-started) · [Commands](#commands) · [Troubleshooting](#troubleshooting)
+[Quick start](#quick-start) · [Judge checklist](#judge-checklist) · [Commands](#commands) · [Troubleshooting](#troubleshooting)
 
 </div>
 
@@ -24,16 +24,6 @@ We help builders see and switch expensive models behind every agent swarm in one
 
 Switchyard puts every session, subagent and model in one view, with safe switching and one-command restore.
 
-```text
-  CONFIG FILES                          SWITCHYARD
-
-  ~/.claude/settings.json          -->  status: agent, provider, model,
-  ~/.config/opencode/opencode.json      key source, running, nexus
-
-  use opencode venice/qwen3-coder  -->  lock, temp file, rename
-                                        model value changed, rest of file kept
-```
-
 | | Editing by hand | Switchyard |
 | :--- | :---: | :---: |
 | Every agent's model in one view | No | **Yes** |
@@ -44,94 +34,125 @@ Switchyard puts every session, subagent and model in one view, with safe switchi
 | Two writes at once blocked | No | **Yes** |
 | Restore to a saved snapshot | No | **Yes** |
 
-## Get started
+## Quick start
 
-| Step | Run | What you get |
+Requires **Node 22.13 or later**, Git, and npm. macOS is tested. Linux and Windows are not verified.
+
+```sh
+git clone https://github.com/fozagtx/Switchyard
+cd Switchyard
+npm ci
+npm link
+sw
+```
+
+`npm link` puts `sw` on your PATH. If you cannot link globally, use `npm run sw -- <command>` instead.
+
+To add the experimental `/sw` command to installed agents, run `sw setup`, then restart those agents.
+
+## Judge checklist
+
+| Step | Run | Expected result |
 | :--- | :--- | :--- |
-| 1. Check Node | `node --version` | `v22` or later. Install Node 22+ first if lower. |
-| 2. Clone | `git clone https://github.com/fozagtx/Switchyard && cd Switchyard` | The repo |
-| 3. Install | `npm ci` | Dependencies, no build step |
-| 4. Link | `npm link` | The `sw` command on your PATH |
-| 5. Add `/sw` to your agents | `sw setup` | A `/sw` slash command inside Claude Code and OpenCode |
-| 6. Check your agents | `sw` | One row per agent with its model |
-| 7. Save a restore point | `sw snapshot` | A snapshot to undo to |
-| 8. Change a model | `sw oc kimi` | Switched, or a short list of matches to pick from |
+| 1. Verify the build | `npm run typecheck` | No TypeScript errors |
+| 2. Run the tests | `npm test` | 36 tests pass; every write uses a temporary home |
+| 3. Inspect your swarm | `sw` | One summary row per agent, then one row per live session |
+| 4. Watch live work | `sw watch` | Tables refresh every 2 seconds; Ctrl-C exits |
+| 5. See available models | `sw cc` or `sw oc` | Numbered models already named in that agent's config |
+| 6. Save a restore point | `sw snapshot` | A short snapshot id |
+| 7. Switch a model | `sw cc <model>` or `sw oc <model>` | A short confirmation and a restart note for live sessions |
+| 8. Undo the test | `sw restore <snapshot-id>` | The saved config bytes are restored |
 
-Switchyard reads these files. An agent whose file is missing shows `not installed`.
+Steps 6 to 8 write and restore real config files. Skip them for a read-only evaluation. At the model list, press Enter without a selection to exit without writing.
 
-| Agent | Config file | Model key | Module |
-| :--- | :--- | :--- | :--- |
-| Claude Code | `~/.claude/settings.json` | `model` | [src/agents/claude.ts](src/agents/claude.ts) |
-| OpenCode | `~/.config/opencode/opencode.json` | `model` | [src/agents/opencode.ts](src/agents/opencode.ts) |
-
-To add an agent, add one module to `src/agents/`. Config layouts are in [docs/discovery.md](docs/discovery.md).
-
-| Session field | Source |
-| :--- | :--- |
-| State | Claude Code's session record; OpenCode's busy and idle timestamps |
-| Last model | The model that produced the session's last response |
-| Subagents | Running and total. Active Claude Code subagents omit `finished` until done |
-| Unknown values | Shown as `unknown`, never as a confirmed zero |
-| OpenCode `*` | Metadata inferred from folder and newest activity because its database has no owning pid |
-
-Claude Code records live in `~/.claude/sessions/` and `~/.claude/projects/`; OpenCode records live in `opencode.db`. Switchyard reads these records and never edits them.
+The recording shows 10 real sessions doing read-only work, including live subagent activity. The demo's final `sw restore` returns both configs to their pre-recording bytes.
 
 ## Commands
 
 | Type | What it does |
 | :--- | :--- |
-| `sw` | Status table, then one row per live session with folder, state, last model and subagent counts |
-| `sw cc` | Numbered list of Claude Code's models, pick one |
+| `sw` | Summary table, then live sessions with folder, state, last model and subagent counts |
+| `sw cc` | List Claude Code models already named in its config |
 | `sw cc opus` | Switch Claude Code to `opus` |
-| `sw oc kimi` | Switch OpenCode to the one model matching `kimi`, or list the matches |
+| `sw cc kimi` | Use the one model matching `kimi`, or list the matches |
 | `sw oc 3` | Switch OpenCode to number 3 from its list |
-| `sw snapshot` | Save every readable installed config |
-| `sw restore` | Put back the latest snapshot |
-| `sw restore nexus` | Put back the originals Nexus saved in `~/.nexus/` |
-| `sw watch` | Both tables redrawn every 2 seconds, so you see sessions and subagents start, work and stop |
-| `sw setup` | Install the `/sw` slash command into each installed agent |
+| `sw snapshot` | Save every readable installed config and print its snapshot id |
+| `sw restore` | Restore the latest snapshot |
+| `sw restore <id>` | Restore a specific snapshot |
+| `sw restore nexus` | Restore originals that Nexus saved in `~/.nexus/` |
+| `sw watch` | Refresh both tables every 2 seconds until Ctrl-C |
+| `sw setup` | Install `/sw` command files for installed agents |
 
 | Short name | Agent |
 | :--- | :--- |
 | `cc`, `c`, `claude` | Claude Code |
 | `oc`, `o`, `opencode` | OpenCode |
 
-Inside Claude Code or OpenCode, type the same thing after `/sw`: `/sw` for the table, `/sw oc` for the list, `/sw oc 3` to pick.
+A model fragment with no match is written as typed. Use the numbered list when you want to choose only from configured names.
+
+## What the tables mean
+
+| Field | Meaning |
+| :--- | :--- |
+| Model | Default model in the config; new sessions load it |
+| Key source | Where the key is configured, never the key value |
+| Running | Number of live session processes; helper children are not counted twice |
+| State | Claude Code's session state, or OpenCode's busy and idle timestamps |
+| Last model | Model that produced the session's last observed response |
+| Subagents | Running and total subagent counts for that session |
+| `unknown` | The data could not be read; it is not reported as zero |
+| OpenCode `*` | Metadata inferred from folder and newest activity because its database has no owning pid |
+
+Claude Code records live in `~/.claude/sessions/` and `~/.claude/projects/`. OpenCode records live in `opencode.db`. Switchyard reads these records without editing them.
+
+## Config files
+
+| Agent | Config file | Model key | Module |
+| :--- | :--- | :--- | :--- |
+| Claude Code | `~/.claude/settings.json` | `model` | [src/agents/claude.ts](src/agents/claude.ts) |
+| OpenCode | `~/.config/opencode/opencode.json` | `model` | [src/agents/opencode.ts](src/agents/opencode.ts) |
+
+A missing file shows `not installed`. To add another agent, add one module to `src/agents/`. Config layouts are in [docs/discovery.md](docs/discovery.md).
 
 ## Safety
 
 | Guarantee | How |
 | :--- | :--- |
-| Key values stay hidden | The key column shows where a key is stored, such as `settings.json env` |
-| Local files only | Reads and writes config files on your machine, makes no network requests |
+| Key values stay hidden | Output shows only the key's location |
+| Local operation | Switchyard makes no network requests |
 | One write at a time | Lock at `~/.switchyard/write.lock`; a second run exits and names the lock |
-| Rest of the file kept | Replaces the byte span of the top-level `model` value and parses the result first |
-| Atomic writes | Temp file in the same directory, flushed to disk, renamed over the config |
-| Read-only respected | Fails with a permission message and leaves nothing behind |
-| Unknown layouts left alone | Shows `unknown` and leaves the file unchanged |
+| Rest of the file kept | Only the top-level `model` value's byte span changes |
+| Atomic writes | Temp file in the same directory, flushed to disk, then renamed |
+| Read-only respected | Fails with a permission message and leaves the file untouched |
+| Malformed configs left alone | Parsing fails with no write |
+| Recovery | Raw-byte snapshots live at `~/.switchyard/snapshots/<id>/` |
 
 ## Troubleshooting
 
 | You see | Do this |
 | :--- | :--- |
 | `command not found: sw` | Run `npm link` in the repo, or use `npm run sw -- status` |
-| `/sw` not in the agent's command list | Run `sw setup`, then restart the agent |
-| `sw setup` left `sw.md` unchanged | You already have your own `sw.md` command. Move it aside and run `sw setup` again |
-| `not installed` | No config at the path above for that agent. Check the agent is installed and uses that path |
-| `unknown` in the model column | The config layout is unrecognised. Switchyard leaves it unchanged |
-| `another switchyard run holds the lock` | Wait for the other run to finish. A lock left by a dead process is cleared on the next run |
-| `permission denied` | The config is read-only. Run `chmod u+w <file>` |
+| `/sw` not in the command list | Run `sw setup`, then restart the agent |
+| `sw setup` left `sw.md` unchanged | You already have your own `sw.md`; move it aside before rerunning setup |
+| `not installed` | No config exists at the documented path for that agent |
+| `unknown` in the model column | The config layout is unrecognised; inspect the file before switching |
+| `another switchyard run holds the lock` | Wait for the other run; a dead process's lock is cleared on the next run |
+| `permission denied` | Make the config writable with `chmod u+w <file>` |
 | `no snapshots yet` | Run `sw snapshot` before `sw restore` |
-| `no Nexus snapshot found` | Nexus has not routed that agent, so there is no original to restore |
-| New model not used by a running agent | Restart the agent. It loads its config at start |
+| `no Nexus snapshot found` | Nexus has not saved an original for that agent |
+| New model not used by a running agent | Restart the agent; it loads its config at start |
 
-## Status
+## Verification
 
-| | |
+| Check | Result |
 | :--- | :--- |
-| Tested on | macOS, Node 26, real Claude Code and OpenCode configs |
-| Untested | Linux and Windows (ps-list supports both) |
-| Tests | 36 passing, each against its own temporary home directory |
+| Fresh clone from GitHub | Passed on 2026-12-21 |
+| Install | `npm ci` and an isolated `npm link` passed |
+| CLI startup | Linked `sw --help` and `sw` ran successfully |
+| Typecheck | Passed |
+| Tests | 36 passed, 0 failed |
+| Real demo | 10 live sessions, real work, real subagent records |
+| `/sw` | Command files installed and visible in OpenCode; full TUI execution is not verified |
 
 ## Development
 
@@ -139,4 +160,4 @@ Inside Claude Code or OpenCode, type the same thing after `/sw`: `/sw` for the t
 | :--- | :--- |
 | `npm test` | All tests with node:test |
 | `npm run typecheck` | TypeScript type check |
-| `npm run sw -- <command>` | The CLI without `npm link` |
+| `npm run sw -- <command>` | Run the CLI without linking |
